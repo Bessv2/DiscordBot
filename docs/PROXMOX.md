@@ -22,23 +22,30 @@ Already use the [Proxmox VE Helper-Scripts](https://community-scripts.org) and l
    ```bash
    bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxmox/create-lxc.sh)"
    ```
-3. It asks a few questions. **Press Enter to keep each default**, which suits most setups:
+3. It asks one thing: the **bot token**. Paste it and press Enter (nothing appears while you paste). Leave it empty to add it later.
 
-   | Question | Default | Notes |
-   | --- | --- | --- |
-   | Container ID | the next free ID | |
-   | Hostname | `discord-bot` | |
-   | Storage for the container's disk | `local-lvm` (or `local-zfs`) | any storage that holds containers |
-   | Storage for the Debian template | `local` | |
-   | Disk size | 4 GB | 6–8 GB if you turn music on |
-   | Memory | 1024 MB | needed while installing and updating; the bot itself uses far less |
-   | CPU cores | 1 | |
-   | Network bridge | `vmbr0` | |
-   | IP address | `dhcp` | or a fixed one like `192.168.1.50/24`, then it asks for the gateway |
-   | Music player | no | `yes` installs ffmpeg and yt-dlp for `/music` ([read this first](../README.md#music-and-watch-parties)) |
-   | Web dashboard on your network | no | `lan` makes it reachable at `http://<container IP>:3000` (see [Web dashboard](#web-dashboard)) |
+Everything else uses defaults that suit most setups:
 
-4. Then it asks for the **bot token**. Paste it and press Enter (nothing appears while you paste). Leave it empty to add it later.
+| Setting | Default | To change it, put this in front of `bash` |
+| --- | --- | --- |
+| Container ID | the next free ID | `CTID=123` |
+| Hostname | `discord-bot` | `HOSTNAME_CT=mybot` |
+| Storage for the container's disk | `local-lvm` (or `local-zfs`) | `STORAGE=...` |
+| Storage for the Debian template | `local` | `TEMPLATE_STORAGE=...` |
+| Disk size | 4 GB | `DISK=8` (6–8 GB if you turn music on) |
+| Memory | 1024 MB | `MEMORY=2048` (1 GB is for installing and updating; the bot itself uses far less) |
+| CPU cores | 1 | `CORES=2` |
+| Network | DHCP on `vmbr0` | `IP=192.168.1.50/24 GATEWAY=192.168.1.1`, `BRIDGE=vmbr1` |
+| Music player | off | `MUSIC=yes` installs ffmpeg and yt-dlp for `/music` ([read this first](../README.md#music-and-watch-parties)) |
+| Web dashboard on your network | off | `DASHBOARD=lan` makes it reachable at `http://<container IP>:3000` (see [Web dashboard](#web-dashboard)) |
+
+For example, a bigger disk with music on:
+
+```bash
+DISK=8 MUSIC=yes bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxmox/create-lxc.sh)"
+```
+
+Music and the dashboard can also be turned on later; see [Updating](#updating).
 
 It takes a few minutes. It downloads the Debian template if needed, creates and starts the container, then installs and builds the bot inside it. When the bot logs in, the installer shows the bot's first log lines, including **the invite link**. Then carry on with [step 6 of the README (add the bot to your server)](../README.md#step-6--add-the-bot-to-your-server).
 
@@ -68,7 +75,7 @@ From the host's Shell:
 pct exec 120 -- bash /opt/discord-mod-bot/deploy/install-linux.sh
 ```
 
-It backs up the database (to `data/backups/`), downloads the new version, rebuilds, upgrades the database and restarts the bot. Your `.env` and data are kept. For an extra safety net, take a snapshot first (on storage that supports them, like `local-lvm` or ZFS); if the update goes wrong, roll back to it in the container's **Snapshots** tab:
+It backs up the database (to `data/backups/`), downloads the new version, rebuilds, upgrades the database and restarts the bot. Your `.env` and data are kept. Add `MUSIC=yes` and/or `DASHBOARD=lan` after `env` to turn those on while updating: `pct exec 120 -- env MUSIC=yes bash /opt/discord-mod-bot/deploy/install-linux.sh`. For an extra safety net, take a snapshot first (on storage that supports them, like `local-lvm` or ZFS); if the update goes wrong, roll back to it in the container's **Snapshots** tab:
 
 ```bash
 pct snapshot 120 before-update
@@ -85,7 +92,7 @@ Two layers, both on by default or one click away:
 
 The dashboard normally only answers inside the container (127.0.0.1), which isn't much use there. Two options:
 
-- **On your home network:** answer `lan` to the dashboard question, or later set these in `.env` and restart:
+- **On your home network:** install with `DASHBOARD=lan` (or run the update command with it), or set these in `.env` and restart:
   ```
   ENABLE_DASHBOARD=true
   DASHBOARD_HOST=0.0.0.0
@@ -122,7 +129,7 @@ curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxm
 bash create-lxc.sh
 ```
 
-**Scripted setups:** every question can be answered with an environment variable instead (`CTID`, `HOSTNAME_CT`, `STORAGE`, `TEMPLATE_STORAGE`, `DISK`, `MEMORY`, `CORES`, `BRIDGE`, `IP`, `GATEWAY`, `MUSIC`, `DASHBOARD`, `TOKEN_FILE`), with `NONINTERACTIVE=1` to skip the rest. The list is at the top of [`deploy/proxmox/create-lxc.sh`](../deploy/proxmox/create-lxc.sh).
+**Scripted setups:** besides the settings in the table above, `TOKEN_FILE=/path/to/file` gives the token from a file, and `NONINTERACTIVE=1` skips the token question. The list is at the top of [`deploy/proxmox/create-lxc.sh`](../deploy/proxmox/create-lxc.sh).
 
 ## With the community-scripts menus
 
@@ -133,7 +140,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/d
 ```
 
 1. Pick **Default Settings** (1 core, 1 GB memory, 4 GB disk, Debian 13, DHCP) or **Advanced Settings** to change them. Choose 6–8 GB of disk if you'll turn music on.
-2. Once the container is up, it asks for the **bot token** (nothing appears while you paste; leave it empty to add it later), whether to install the **music player**, and whether to make the **web dashboard** reachable on your network.
+2. Once the container is up, it asks for the **bot token** (nothing appears while you paste; leave it empty to add it later). Music and the dashboard on your network are off unless you set `var_music=yes` / `var_dashboard=lan` (below), or turn them on later as in [Updating](#updating).
 
 The result is the same as with the one-liner above (the same installer runs inside the container), so [Everyday use](#everyday-use), [Backups](#backups) and [Web dashboard](#web-dashboard) apply unchanged.
 
@@ -155,7 +162,7 @@ The result is the same as with the one-liner above (the same installer runs insi
   mkdir -p /usr/local/community-scripts && echo DIAGNOSTICS=no > /usr/local/community-scripts/diagnostics
   ```
 
-**Answering in advance.** Each question can be answered beforehand: `var_music=yes`, `var_dashboard=lan`, and `var_discord_token` for the token. Type the token at a hidden prompt so it doesn't end up in your shell history:
+**Settings in advance.** `var_music=yes` turns on the music player, `var_dashboard=lan` the dashboard on your network, and `var_discord_token` answers the token question. Type the token at a hidden prompt so it doesn't end up in your shell history:
 
 ```bash
 read -rsp 'Bot token: ' var_discord_token && export var_discord_token

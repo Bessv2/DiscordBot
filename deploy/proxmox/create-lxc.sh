@@ -7,11 +7,14 @@
 #
 # or, from a copy of the repository on the host: bash deploy/proxmox/create-lxc.sh
 #
-# It asks a few questions (Enter keeps the default) and the bot token. To
-# skip the questions, set any of these and run with NONINTERACTIVE=1:
-#   CTID HOSTNAME_CT STORAGE TEMPLATE_STORAGE BRIDGE IP GATEWAY MEMORY DISK CORES
-#   MUSIC=yes|no  DASHBOARD=lan|no  TOKEN_FILE=/path/to/token  BOT_REF  REPO_URL
+# The only question is the bot token (Enter skips it; add it later). Everything
+# else uses a sensible default, or one of these if set in the environment:
+#   CTID (next free)  HOSTNAME_CT (discord-bot)  STORAGE (local-lvm/local-zfs)
+#   TEMPLATE_STORAGE (local)  DISK (4)  MEMORY (1024)  CORES (1)
+#   BRIDGE (vmbr0)  IP (dhcp, or e.g. 192.168.1.50/24 with GATEWAY)
+#   MUSIC=yes  DASHBOARD=lan  TOKEN_FILE=/path/to/token  BOT_REF  REPO_URL
 #   TEMPLATE (a name from `pveam available`; default: Debian matching the host)
+# NONINTERACTIVE=1 skips the token question too.
 #
 # What it creates: an unprivileged container (Debian, 1 core, 1 GB RAM,
 # 4 GB disk by default), started at boot, with the bot in /opt/discord-mod-bot
@@ -33,18 +36,6 @@ fail() {
   if [ -n "${2:-}" ]; then printf '  -> Fix: %s\n' "$2" >&2; fi
   exit 1
 }
-# ask VAR "Question" default: keeps a value already set in the environment,
-# otherwise asks (in a terminal) with the default shown.
-ask() {
-  local var="$1" question="$2" default="$3" answer
-  if [ -n "${!var:-}" ]; then return; fi
-  if [ -n "$NONINTERACTIVE" ] || [ ! -t 0 ]; then
-    printf -v "$var" '%s' "$default"
-    return
-  fi
-  read -rp "$question [$default]: " answer
-  printf -v "$var" '%s' "${answer:-$default}"
-}
 first_storage() { pvesm status -content "$1" 2>/dev/null | awk 'NR>1 && $3=="active" {print $1}'; }
 
 # ── Checks ────────────────────────────────────────────────────────────────
@@ -54,34 +45,33 @@ for cmd in pct pveam pvesh pvesm; do
     "Run this in the Shell of the Proxmox host itself, not inside a container or VM. (Inside an existing Debian/Ubuntu container or VM, use deploy/install-linux.sh instead.)"
 done
 
-# ── Questions ─────────────────────────────────────────────────────────────
-say "Creating a container for the Discord bot. Press Enter to keep each default."
-ask CTID "Container ID" "$(pvesh get /cluster/nextid)"
-ask HOSTNAME_CT "Hostname" "discord-bot"
-
+# ── Settings (defaults, or from the environment) ─────────────────────────
+CTID="${CTID:-$(pvesh get /cluster/nextid)}"
+HOSTNAME_CT="${HOSTNAME_CT:-discord-bot}"
 # local-lvm on a default install, local-zfs on ZFS; otherwise the first
 # storage that can hold containers.
-default_storage="$(first_storage rootdir | grep -m1 -E '^local-(lvm|zfs)$' || first_storage rootdir | head -n1 || true)"
-[ -n "$default_storage" ] || fail "No storage that can hold containers was found." "In Datacenter → Storage, allow 'Container' content on a storage."
-ask STORAGE "Storage for the container's disk" "$default_storage"
-default_tstorage="$(first_storage vztmpl | grep -m1 -x local || first_storage vztmpl | head -n1 || true)"
-[ -n "$default_tstorage" ] || fail "No storage that can hold container templates was found." "In Datacenter → Storage, allow 'Container template' content on a storage (usually 'local')."
-ask TEMPLATE_STORAGE "Storage for the Debian template" "$default_tstorage"
+STORAGE="${STORAGE:-$(first_storage rootdir | grep -m1 -E '^local-(lvm|zfs)$' || first_storage rootdir | head -n1 || true)}"
+[ -n "$STORAGE" ] || fail "No storage that can hold containers was found." "In Datacenter → Storage, allow 'Container' content on a storage."
+TEMPLATE_STORAGE="${TEMPLATE_STORAGE:-$(first_storage vztmpl | grep -m1 -x local || first_storage vztmpl | head -n1 || true)}"
+[ -n "$TEMPLATE_STORAGE" ] || fail "No storage that can hold container templates was found." "In Datacenter → Storage, allow 'Container template' content on a storage (usually 'local')."
+DISK="${DISK:-4}"
+MEMORY="${MEMORY:-1024}" # room for installing and updating; the bot itself uses ~100 MB
+CORES="${CORES:-1}"
+BRIDGE="${BRIDGE:-vmbr0}"
+IP="${IP:-dhcp}"
+MUSIC="${MUSIC:-no}"
+DASHBOARD="${DASHBOARD:-no}"
 
-ask DISK "Disk size in GB" "4"
-ask MEMORY "Memory in MB (1024 leaves room for installing and updating)" "1024"
-ask CORES "CPU cores" "1"
-ask BRIDGE "Network bridge" "vmbr0"
-ask IP "IP address: 'dhcp', or fixed like 192.168.1.50/24" "dhcp"
-if [ "$IP" != "dhcp" ]; then ask GATEWAY "Gateway" ""; fi
-ask MUSIC "Install the /music player too (ffmpeg + yt-dlp, about 150 MB)? yes/no" "no"
-ask DASHBOARD "Make the web dashboard reachable on your network (plain http, trusted LAN only)? lan/no" "no"
+[[ "$CTID" =~ ^[0-9]+$ ]] || fail "CTID must be a number."
+if pct status "$CTID" >/dev/null 2>&1; then fail "Container $CTID already exists." "Pick another ID: CTID=123 in front of the command."; fi
+[[ "$DISK" =~ ^[0-9]+$ && "$MEMORY" =~ ^[0-9]+$ && "$CORES" =~ ^[0-9]+$ ]] || fail "DISK, MEMORY and CORES must be whole numbers."
+[[ "$MUSIC" =~ ^(yes|no)$ ]] || fail "MUSIC must be 'yes' or 'no'."
+[[ "$DASHBOARD" =~ ^(lan|no)$ ]] || fail "DASHBOARD must be 'lan' or 'no'."
+if [ "$IP" != "dhcp" ] && [ -z "${GATEWAY:-}" ]; then
+  fail "A fixed IP needs a gateway too." "Add GATEWAY=192.168.1.1 (your router's address) in front of the command, or leave IP out to use DHCP."
+fi
 
-[[ "$CTID" =~ ^[0-9]+$ ]] || fail "Container ID must be a number."
-if pct status "$CTID" >/dev/null 2>&1; then fail "Container $CTID already exists." "Pick another ID."; fi
-[[ "$DISK" =~ ^[0-9]+$ && "$MEMORY" =~ ^[0-9]+$ && "$CORES" =~ ^[0-9]+$ ]] || fail "Disk, memory and cores must be whole numbers."
-[[ "$MUSIC" =~ ^(yes|no)$ ]] || fail "Music must be 'yes' or 'no'."
-[[ "$DASHBOARD" =~ ^(lan|no)$ ]] || fail "Dashboard must be 'lan' or 'no'."
+say "Creating container $CTID ($HOSTNAME_CT): $CORES core(s), $MEMORY MB memory, $DISK GB disk on $STORAGE, network $IP on $BRIDGE."
 
 # ── Token ─────────────────────────────────────────────────────────────────
 # Kept in a root-only temp file and copied into the container as a file, so

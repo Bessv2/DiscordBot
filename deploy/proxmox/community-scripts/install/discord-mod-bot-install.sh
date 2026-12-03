@@ -29,19 +29,17 @@ else
   RAW_BASE="https://raw.githubusercontent.com/Bessv2/DiscordBot/main"
 fi
 
-# Questions first (each one can be answered in advance with its var_* setting),
-# so nothing interrupts the progress messages later.
+# The one question, asked first so nothing interrupts the progress messages
+# later. var_discord_token answers it in advance. Music and the LAN dashboard
+# are off unless var_music=yes / var_dashboard=lan.
 token="${var_discord_token:-}"
 if [[ -z "$token" ]]; then
   echo -e "${TAB3}Paste your bot token (Discord Developer Portal -> your application -> Bot -> Reset Token)."
   read -rsp "${TAB3}Nothing is shown while you paste; press Enter after. Leave empty to add it later: " token || true
   echo
 fi
-music="${var_music:-}"
-[[ -n "$music" ]] || read -r -p "${TAB3}Install the music player for /music (ffmpeg + yt-dlp)? <y/N> " music || true
-dashboard="${var_dashboard:-}"
-[[ -n "$dashboard" ]] || read -r -p "${TAB3}Make the web dashboard reachable on your network (plain http)? <y/N> " dashboard || true
-
+music="${var_music:-no}"
+dashboard="${var_dashboard:-no}"
 MUSIC=no
 [[ "${music,,}" =~ ^(y|yes|true)$ ]] && MUSIC=yes
 DASHBOARD=no
