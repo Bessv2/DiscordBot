@@ -9,6 +9,7 @@ Ready-made images are tagged with each version (`BOT_IMAGE_TAG=1.0.0`, or `1.0.0
 - **Proxmox VE** ([`docs/PROXMOX.md`](./docs/PROXMOX.md)): one command in the host's shell (`deploy/proxmox/create-lxc.sh`) creates an unprivileged Debian container that starts with the host and installs the bot in it as a systemd service, with optional music and dashboard-on-your-network.
 - **Proxmox, community-scripts format** (optional alternative, [`docs/PROXMOX.md`](./docs/PROXMOX.md#with-the-community-scripts-menus)): `deploy/proxmox/community-scripts/` holds a `ct/` + `install/` pair for people who prefer the Proxmox VE Helper-Scripts menus and `update` command. It runs their engine, pinned to one version, which asks once per host whether to send install diagnostics to the community-scripts project; the docs explain what's sent and how to say no. The project's own one-liner stays the recommended way and sends nothing.
 - **`deploy/install-linux.sh`**: installs or updates the bot as a systemd service on any Debian/Ubuntu machine (Node.js 22 from NodeSource, its own `discordbot` account, `.env` readable only by it). Running it again updates.
+- **Proxmox installers ask one question**, the bot token. Container ID, storage, size, network, music and the dashboard use defaults, or settings put in front of the command (`DISK=8 MUSIC=yes bash -c ...`); see [`docs/PROXMOX.md`](./docs/PROXMOX.md).
 - Nothing changes for Docker hosts: no new intents, permissions, `.env` settings or database changes.
 
 **Fixed**
