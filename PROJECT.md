@@ -1,6 +1,6 @@
 # Discord Moderation Bot — Project Notes
 
-Started 2026-09-22 · @Someone · Last updated 2026-11-23
+Started 2026-09-22 · @Someone · Last updated 2026-12-03
 
 The single source of truth for this project: why it exists, the rules it's built by, what's been built, how it fits together, and every decision made along the way. The README is for people **running** the bot; this file is for people **building or maintaining** it, including AI assistants (see §4).
 
@@ -154,6 +154,7 @@ What has to exist before this counts as "actually self-hostable," not just runna
 - [x] **`.env.example`** with every variable named and commented; only `DISCORD_TOKEN` is required (§12).
 - [x] **Docker Compose as the primary path**, `./data` mounted so data survives updates and rebuilds.
 - [x] **A no-Docker path that's just as short**: `npm run setup` (asks for the token) and `npm run bot`, double-click starters for Windows/macOS, pm2 and systemd files — `docs/WITHOUT-DOCKER.md`.
+- [x] **Proxmox**: one command on the host creates an LXC container with the bot as a systemd service (`deploy/proxmox/create-lxc.sh`, `docs/PROXMOX.md`); `deploy/install-linux.sh` does the in-guest part on any Debian/Ubuntu.
 - [x] **Startup validation**: config check (zod), writable data dir, database reachable, token and intent errors explained with a `-> Fix:` line; music tools checked when music is on.
 - [x] **Backup guidance**: daily automatic backups (`BACKUP_KEEP`, default 7), `npm run backup` (works on Windows too), `docs/BACKUP.md`.
 - [x] **Upgrade guide**: `docs/UPGRADING.md`; upgrading a populated database was tested for the latest migration.
@@ -182,7 +183,7 @@ Also in place: the bot never pings `@everyone`, `@here` or roles on anyone's beh
 ## 8. Contribution & Coding Standards
 
 - One command = one file/module where practical; commands are self-contained enough that a host can delete a file to disable a feature they don't want. New commands are registered in `src/commands/index.ts`, and if they belong to a switchable module, added to that module's `commands` list in `src/lib/modules.ts` (a unit test fails if a module names a command that doesn't exist).
-- Type-check or lint on every commit (TypeScript strict mode). CI runs typecheck, lint, tests and build on every PR (§13).
+- Type-check or lint on every commit (TypeScript strict mode). CI runs typecheck, lint, shellcheck, tests and build on every PR (§13).
 - Every PR touching a config option updates `.env.example` and the README in the same PR — docs drift is treated as a bug.
 - Tests for auto-mod logic and permission gating are required; UI/embed formatting can stay manual-tested. Keep Discord-free logic in pure functions so it can be unit tested (see `src/setup/status.ts`, `src/lib/maps.ts`, `src/music/resolve.ts`).
 - Commit messages and PR descriptions should note any new intent, permission, or external dependency introduced — this is what a self-hoster reads before upgrading.
@@ -196,7 +197,7 @@ Also in place: the bot never pings `@everyone`, `@here` or roles on anyone's beh
 - **Web dashboard** (optional, off by default): the same settings as `/setup`, add-ons, lists and the case history (with export), in a browser.
 - **Checks:** 191 unit tests; the end-to-end check (§15) passes 298/298 (302/302 with music on) and runs in CI on every PR. `npm audit --omit=dev`: 0 vulnerabilities.
 - **Images published:** `ghcr.io/bessv2/discordbot:latest` and `:music` (amd64 + arm64), public, built from `main`; versioned tags from `v*` tags.
-- **Not yet verified against live Discord:** voice playback for `/music`, launching Watch Together from `/jam`, the dashboard behind a real reverse proxy, real AutoMod rules, real AI triage calls (CI uses a stand-in), and add-ons against live feeds. The owner confirmed a host can pull and run the published images. Everything else was exercised end to end against a simulated Discord, not a real one.
+- **Not yet verified against live Discord:** a real Proxmox host for `create-lxc.sh` (checked with stand-in `pct`/`pveam` commands; `install-linux.sh` ran for real on Ubuntu without systemd), voice playback for `/music`, launching Watch Together from `/jam`, the dashboard behind a real reverse proxy, real AutoMod rules, real AI triage calls (CI uses a stand-in), and add-ons against live feeds. The owner confirmed a host can pull and run the published images. Everything else was exercised end to end against a simulated Discord, not a real one.
 - **Owner to-dos (GitHub settings, can't be done from code):**
   - [x] Set the repo's default branch to `main`.
   - [x] Make the repo public.
@@ -237,7 +238,9 @@ src/
   data/               built-in trivia questions
 prisma/               schema.prisma + migrations (applied automatically by docker-entrypoint.sh, or scripts/local.cjs without Docker)
 scripts/ (repo root)  local.cjs: the no-Docker launcher (setup / start / update); local-helpers.cjs (pure, tested)
-deploy/               discord-mod-bot.service (systemd); ecosystem.config.cjs (pm2) and start-bot.cmd / .command sit at the root
+deploy/               discord-mod-bot.service (systemd); install-linux.sh (Debian/Ubuntu installer + updater);
+                      proxmox/create-lxc.sh (creates the LXC and runs install-linux.sh in it);
+                      ecosystem.config.cjs (pm2) and start-bot.cmd / .command sit at the root
 tests/                vitest unit tests; tests/e2e: end-to-end check against a simulated Discord
 docs/                 BACKUP, UPGRADING, TESTING, RAILWAY
 .github/workflows/    docker-image.yml: checks + image builds
@@ -367,6 +370,7 @@ Intents: Guilds, GuildMessages, GuildMessageReactions, GuildVoiceStates and Guil
 - **Startup** (`docker-entrypoint.sh`): `prisma migrate deploy`, then (music only) `yt-dlp -U`, then the bot.
 - **Updates.** Manual: `docker compose pull && docker compose up -d`. Automatic (opt-in): `COMPOSE_PROFILES=autoupdate` adds `nickfedor/watchtower:1.23.2`, which only updates containers labelled `com.centurylinklabs.watchtower.enable=true` (just the bot), daily at 04:00, and cleans up old images.
 - **Without Docker** (`docs/WITHOUT-DOCKER.md`). `scripts/local.cjs` does what the image and entrypoint do, with only Node 22.12+: `setup` checks Node, copies `.env.example`, asks for the token (hidden input, only on a terminal), `npm ci --include=dev`, builds, migrates; `start` (`npm run bot`) migrates, runs `yt-dlp -U` with music on, then loads `dist/index.js` in the same process so signals reach the bot's shutdown handler; `update` (`npm run update-bot`) backs up, `git pull --ff-only`, then setup. Child commands get `CHECKPOINT_DISABLE=1`. Keeping it running: `ecosystem.config.cjs` (pm2, backoff and a restart cap), `deploy/discord-mod-bot.service` (systemd), or a Startup-folder shortcut to `start-bot.cmd` (Windows).
+- **Proxmox / Debian / Ubuntu** (`docs/PROXMOX.md`). `deploy/proxmox/create-lxc.sh` runs on the PVE host as root: asks a few questions (env vars + `NONINTERACTIVE=1` skip them), picks the Debian template matching the host's own Debian release, `pct create` an unprivileged container (`nesting=1`, `onboot=1`, 1 core / 1 GB / 4 GB), waits for its network, `pct push`es the token as a 600 file (never on a command line) and runs `deploy/install-linux.sh` inside. That script (also usable on its own, as root) installs Node 22 from NodeSource if needed, creates the `discordbot` system account, clones to `/opt/discord-mod-bot` as that account, writes `.env` (600), optionally ffmpeg + its own yt-dlp in `/var/lib/discord-mod-bot/bin` (so `yt-dlp -U` works without root) and dashboard-on-LAN, runs `local.cjs setup --quiet` (or `update` when already built), generates the systemd unit from `deploy/discord-mod-bot.service` and starts it, then prints the first log lines (login, invite link or the fix). Re-running it is the update path. Both stop with a message on any failed step (ERR trap).
 - **Other paths.** Railway builds the Dockerfile itself (`docs/RAILWAY.md`; set `MUSIC=true` there for music).
 
 ## 14. Data Model
@@ -413,6 +417,7 @@ Decisions already made, so they don't get relitigated. Newest last.
 - **2026-11-02 — Plugins are local files only, with full access**, off by default, mounted read-only. No sandbox (it would give a false sense of safety) and no store (§5).
 - **2026-11-02 — Daily backups are on by default** (7 kept), because a self-hoster who never set up backups is the common case and a copy of a small SQLite file is cheap.
 - **2026-11-23 — The no-Docker launcher is a dependency-free CommonJS script, not a shell script.** One file works the same on Windows, macOS and Linux (no `.sh`/`.ps1` pair to keep in step) and can run before `node_modules` exists. It runs the bot in its own process instead of spawning a child, so there's no extra Node process and Ctrl+C/pm2/systemd signals go straight to the bot. `npm start` still means `node dist/index.js`, unchanged for anyone already using it.
+- **2026-12-03 — Proxmox gets an LXC container running the bot directly, not Docker.** Proxmox recommends VMs for Docker, and Docker in LXC needs `nesting`+`keyctl` and breaks on upgrades; the no-Docker path already exists, so the container stays small (1 GB, mostly for builds) and unprivileged, with the bot as a non-root account. The host script only creates the container; everything inside is `install-linux.sh`, so the same installer serves any Debian/Ubuntu VM, VPS or Pi and is the one update command.
 - **2026-11-01 — `/setup` has one menu per group** (Moderation, Community, Games & fun), because a Discord menu holds at most 25 options and there are now 33 features.
 
 ## 17. Known Gaps & Open Items
@@ -446,4 +451,5 @@ Fixed on 2026-11-01: legacy `!` commands now have a `/setup` switch; message tex
 - **2026-11-01** — All-in-one assistant (PR #6): the three known gaps fixed; moderation essentials; server logs; tickets; suggestions; giveaways; join roles and Verify; auto-responders; announcements; join-to-create voice; `/help`; `/setup` menus per group; end-to-end check committed and run in CI.
 - **PR #6 (2026-11-01)** — Full Discord assistant (moderation essentials, server logs, tickets, giveaways, suggestions, join roles, auto-responders, announcements, voice rooms) and the optional web dashboard.
 - **v1.0.0 (2026-11-02)** — Security updates (undici, zod 4, vitest 4); add-ons and webhooks; Discord AutoMod option; ban sharing; AI triage; case export; dashboard Lists page and mod-log notes; daily backups; plugins; versioned releases.
-- **2026-11-23** — Running without Docker: `npm run setup` / `npm run bot` / `npm run update-bot`, double-click starters, pm2 and systemd files, `docs/WITHOUT-DOCKER.md`.
+- **PR #8 (2026-11-23)** — Running without Docker: `npm run setup` / `npm run bot` / `npm run update-bot`, double-click starters, pm2 and systemd files, `docs/WITHOUT-DOCKER.md`.
+- **2026-12-03** — Proxmox: `deploy/proxmox/create-lxc.sh` (one command on the host), `deploy/install-linux.sh` (Debian/Ubuntu installer and updater), `docs/PROXMOX.md`.

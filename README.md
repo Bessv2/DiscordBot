@@ -2,7 +2,7 @@
 
 A self-hostable Discord moderation and utility bot. No third-party dashboard, no subscription, no cloud account holding your server's data — you run it, you own the database. See [`PROJECT.md`](./PROJECT.md) for the full project guidelines this bot is built against.
 
-**Never set up a bot before?** Follow [Setup, step by step](#setup-step-by-step) below. It assumes no technical background. You only copy and paste, there's no coding, and it takes about 20 minutes. Already comfortable with Docker? Skip to the [short version](#short-version-for-docker-users). Can't or don't want to use Docker? [Run it with just Node.js](./docs/WITHOUT-DOCKER.md) instead: same bot, set up with `npm run setup`, on Windows, Mac, Linux or a Raspberry Pi.
+**Never set up a bot before?** Follow [Setup, step by step](#setup-step-by-step) below. It assumes no technical background. You only copy and paste, there's no coding, and it takes about 20 minutes. Already comfortable with Docker? Skip to the [short version](#short-version-for-docker-users). Can't or don't want to use Docker? [Run it with just Node.js](./docs/WITHOUT-DOCKER.md) instead: same bot, set up with `npm run setup`, on Windows, Mac, Linux or a Raspberry Pi. Running Proxmox? [One command creates a container with the bot in it](./docs/PROXMOX.md).
 
 **Already running it?** To update, run `docker compose pull` and then `docker compose up -d` in the bot folder. See [Updating to a new version](#updating-to-a-new-version).
 
@@ -144,7 +144,7 @@ Try `/warn`, `/timeout`, `/cases`, `/userinfo`, `/poll` or `/remind`. Type `/` i
 - **To have it come back after a reboot:** open Docker Desktop → **Settings** (gear icon) → **General** → tick **Start Docker Desktop when you sign in to your computer**.
 - **To stop the bot:** click the ■ stop button next to **discord-mod-bot** in Docker Desktop. Click ▶ to start it again.
 - **Not using Docker?** See [Keeping it running](./docs/WITHOUT-DOCKER.md#keeping-it-running) in the no-Docker guide (pm2, systemd, or the Windows Startup folder).
-- **For 24/7 uptime** without leaving a PC on: run the same steps on a Raspberry Pi or a cheap ($5/month) Linux VPS, or use [Railway](./docs/RAILWAY.md), which doesn't need a computer at all.
+- **For 24/7 uptime** without leaving a PC on: run the same steps on a Raspberry Pi or a cheap ($5/month) Linux VPS, put it in a container on a [Proxmox](./docs/PROXMOX.md) server, or use [Railway](./docs/RAILWAY.md), which doesn't need a computer at all.
 
 Your data (settings, case history, levels, and so on) lives in the `data` folder inside the bot folder. **To back it up, stop the bot and copy that `data` folder somewhere safe.** See [`docs/BACKUP.md`](./docs/BACKUP.md) for an automatic option.
 
@@ -397,6 +397,7 @@ SQLite is the zero-setup default. To scale up:
 - [`docs/BACKUP.md`](./docs/BACKUP.md) — more on backups, including Postgres.
 - [`docs/UPGRADING.md`](./docs/UPGRADING.md) — pulling a new version and running migrations without losing data.
 - [`docs/WITHOUT-DOCKER.md`](./docs/WITHOUT-DOCKER.md) — running the bot with only Node.js: setup, keeping it running (pm2, systemd, Windows Startup folder), updating.
+- [`docs/PROXMOX.md`](./docs/PROXMOX.md) — a Proxmox LXC container with the bot in it, from one command on the host; also `deploy/install-linux.sh` for any Debian/Ubuntu machine.
 - [`docs/TESTING.md`](./docs/TESTING.md) — a self-contained walkthrough for a friend/tester to clone this, stand up their own bot, and try it against a throwaway server.
 
 ## Health checks & troubleshooting

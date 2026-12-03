@@ -123,7 +123,11 @@ The bot now starts in its own window each time you sign in. To stop it, close th
 
 ### Option C: systemd (Linux servers and Raspberry Pi)
 
-systemd is built into most Linux systems and is the standard way to run a service. A ready-made file is in [`deploy/discord-mod-bot.service`](../deploy/discord-mod-bot.service):
+systemd is built into most Linux systems and is the standard way to run a service.
+
+**On Debian or Ubuntu, one command does all of this for you** (Node.js, a separate `discordbot` account, the build and the service): as root, run `bash deploy/install-linux.sh` in the bot folder, or see [`PROXMOX.md`](./PROXMOX.md#without-the-one-liner). Running it again later updates the bot.
+
+By hand, with the ready-made file in [`deploy/discord-mod-bot.service`](../deploy/discord-mod-bot.service):
 
 1. Run `npm run setup` once as your normal user first (so the token is in `.env` and everything is built).
 2. Open `deploy/discord-mod-bot.service` and replace the three `CHANGE_ME` values: your user name (`whoami`), the bot folder (`pwd` inside it), and the folder Node is in (`dirname "$(command -v node)"`, e.g. `/usr/bin`).

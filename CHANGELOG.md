@@ -6,6 +6,8 @@ Ready-made images are tagged with each version (`BOT_IMAGE_TAG=1.0.0`, or `1.0.0
 
 **New**
 - **Run it without Docker**, with only Node.js 22.12+ on Windows, macOS, Linux or a Raspberry Pi ([`docs/WITHOUT-DOCKER.md`](./docs/WITHOUT-DOCKER.md)): `npm run setup` (asks for the token, installs, builds, creates the database), `npm run bot` (applies migrations and starts), `npm run update-bot` (backup, `git pull`, rebuild). Double-click `start-bot.cmd` (Windows) or `start-bot.command` (Mac). To keep it running: `ecosystem.config.cjs` for pm2, `deploy/discord-mod-bot.service` for systemd, or a Startup-folder shortcut on Windows.
+- **Proxmox VE** ([`docs/PROXMOX.md`](./docs/PROXMOX.md)): one command in the host's shell (`deploy/proxmox/create-lxc.sh`) creates an unprivileged Debian container that starts with the host and installs the bot in it as a systemd service, with optional music and dashboard-on-your-network.
+- **`deploy/install-linux.sh`**: installs or updates the bot as a systemd service on any Debian/Ubuntu machine (Node.js 22 from NodeSource, its own `discordbot` account, `.env` readable only by it). Running it again updates.
 - Nothing changes for Docker hosts: no new intents, permissions, `.env` settings or database changes.
 
 ## 1.0.0 (2026-11-02)
