@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { backupName } from '../src/lib/backup';
 
 // The launcher (scripts/local.cjs) is plain CommonJS so it runs before
 // node_modules exists; its pure parts live in local-helpers.cjs.
@@ -8,8 +9,9 @@ const helpers = createRequire(__filename)('../scripts/local-helpers.cjs') as {
   readEnvValue: (text: string, key: string) => string;
   setEnvValue: (text: string, key: string, value: string) => string;
   looksLikeToken: (v: string) => boolean;
+  backupFileName: (now?: Date) => string;
 };
-const { nodeVersionOk, readEnvValue, setEnvValue, looksLikeToken } = helpers;
+const { nodeVersionOk, readEnvValue, setEnvValue, looksLikeToken, backupFileName } = helpers;
 
 describe('nodeVersionOk', () => {
   it('accepts 22.12 and newer', () => {
@@ -81,5 +83,13 @@ describe('looksLikeToken', () => {
   it('refuses a client secret or a client ID', () => {
     expect(looksLikeToken('aBcDeFgHiJkLmNoPqRsTuVwXyZ012345')).toBe(false);
     expect(looksLikeToken('123456789012345678')).toBe(false);
+  });
+});
+
+describe('backupFileName', () => {
+  it('matches the name the bot prunes (src/lib/backup.ts)', () => {
+    const name = backupFileName(new Date('2026-12-03T04:05:06.789Z'));
+    expect(name).toBe('bot-20261203-040506.db');
+    expect(name).toBe(backupName(new Date('2026-12-03T04:05:06.789Z')));
   });
 });

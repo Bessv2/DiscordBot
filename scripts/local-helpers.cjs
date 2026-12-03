@@ -39,4 +39,16 @@ function looksLikeToken(value) {
   return /^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(value.trim());
 }
 
-module.exports = { MIN_NODE, nodeVersionOk, readEnvValue, setEnvValue, looksLikeToken };
+/** Same file name as src/lib/backup.ts backupName(), so the daily pruning counts these too. */
+function backupFileName(now = new Date()) {
+  return `bot-${now.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}.db`;
+}
+
+module.exports = {
+  MIN_NODE,
+  nodeVersionOk,
+  readEnvValue,
+  setEnvValue,
+  looksLikeToken,
+  backupFileName,
+};

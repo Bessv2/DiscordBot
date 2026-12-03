@@ -8,6 +8,8 @@ The bot fits in a small LXC container on a Proxmox host: one CPU core, 1 GB of m
 
 It uses the bot's [no-Docker setup](./WITHOUT-DOCKER.md), so there's no Docker inside the container. Want Docker anyway? See [Other ways](#other-ways) at the end.
 
+Already use the [Proxmox VE Helper-Scripts](https://community-scripts.org) and like their menus? There's also a version in their format: see [With the community-scripts menus](#with-the-community-scripts-menus). The one-liner below is the recommended way: it's this project's own script, it runs no third-party code, and it sends nothing anywhere.
+
 ## Before you start
 
 - **A Discord bot token.** Follow [step 3 of the README](../README.md#step-3--create-your-bot-on-discord-and-copy-its-token): create the application, click **Reset Token** and copy the token.
@@ -121,6 +123,49 @@ bash create-lxc.sh
 ```
 
 **Scripted setups:** every question can be answered with an environment variable instead (`CTID`, `HOSTNAME_CT`, `STORAGE`, `TEMPLATE_STORAGE`, `DISK`, `MEMORY`, `CORES`, `BRIDGE`, `IP`, `GATEWAY`, `MUSIC`, `DASHBOARD`, `TOKEN_FILE`), with `NONINTERACTIVE=1` to skip the rest. The list is at the top of [`deploy/proxmox/create-lxc.sh`](../deploy/proxmox/create-lxc.sh).
+
+## With the community-scripts menus
+
+If you already use the community-maintained [Proxmox VE Helper-Scripts](https://community-scripts.org), this version looks and works like the ones you know: the same Default / Advanced settings menus, progress messages, and an `update` command inside the container. Paste this in the **Proxmox host's** Shell:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxmox/community-scripts/ct/discord-mod-bot.sh)"
+```
+
+1. Pick **Default Settings** (1 core, 1 GB memory, 4 GB disk, Debian 13, DHCP) or **Advanced Settings** to change them. Choose 6–8 GB of disk if you'll turn music on.
+2. Once the container is up, it asks for the **bot token** (nothing appears while you paste; leave it empty to add it later), whether to install the **music player**, and whether to make the **web dashboard** reachable on your network.
+
+The result is the same as with the one-liner above (the same installer runs inside the container), so [Everyday use](#everyday-use), [Backups](#backups) and [Web dashboard](#web-dashboard) apply unchanged.
+
+**How it differs from the one-liner**
+
+| | The project's one-liner | Community-scripts version |
+| --- | --- | --- |
+| Code that runs on your host | this project's script only | also the community-scripts engine, downloaded from their GitHub at the version this script was written against (pinned, so a change on their side can't change what it does) |
+| Sends anything anywhere | no | only if you answer **Yes** to their diagnostics question (below) |
+| Updating | `pct exec 120 -- bash /opt/discord-mod-bot/deploy/install-linux.sh` | the same command, or `update` inside the container |
+| Listed on community-scripts.org | — | no: the script lives in this project, not in their catalog |
+
+**The "Send Diagnostics?" question.** The first time any community script runs on a Proxmox host, their engine asks *"Send Diagnostics of LXC Installation?"* with **Yes** preselected. **Yes** sends anonymous install statistics to the community-scripts project (`telemetry.community-scripts.org`): the container's size (disk, cores, memory) and OS, the app's name and where the script came from (this repository), the Proxmox and kernel versions, the host's CPU and GPU model, how long the install took, and whether it worked; if it failed, also the error message and the command that failed. Your bot token is never part of it. **No** sends nothing. The bot itself never asks for or sends this; it's their engine's question, and your answer is saved for every community script on that host in `/usr/local/community-scripts/diagnostics`.
+
+- To answer **No**, use the arrow keys or Tab to select **No**, then press Enter.
+- To change your mind later, edit that file and set `DIAGNOSTICS=no` (or `yes`).
+- To never be asked, create the file with your answer before running the script:
+  ```bash
+  mkdir -p /usr/local/community-scripts && echo DIAGNOSTICS=no > /usr/local/community-scripts/diagnostics
+  ```
+
+**Answering in advance.** Each question can be answered beforehand: `var_music=yes`, `var_dashboard=lan`, and `var_discord_token` for the token. Type the token at a hidden prompt so it doesn't end up in your shell history:
+
+```bash
+read -rsp 'Bot token: ' var_discord_token && export var_discord_token
+```
+
+The container settings take the usual community-scripts variables too (`var_cpu`, `var_ram`, `var_disk`, …).
+
+**Updating.** Typing `update` inside the container (`pct enter 120`, then `update`) downloads their update helper, which first asks community-scripts.org whether this app's script is still supported (sending only its name), then runs this project's installer. The command in [Updating](#updating) does the same update without contacting anyone but GitHub.
+
+**Two `curl: (22) ... 404` lines when it starts** are harmless: the engine looks for a title banner for this bot in its own catalog, doesn't find one, and shows a plain title instead.
 
 ## Other ways
 

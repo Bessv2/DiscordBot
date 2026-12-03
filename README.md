@@ -397,7 +397,7 @@ SQLite is the zero-setup default. To scale up:
 - [`docs/BACKUP.md`](./docs/BACKUP.md) — more on backups, including Postgres.
 - [`docs/UPGRADING.md`](./docs/UPGRADING.md) — pulling a new version and running migrations without losing data.
 - [`docs/WITHOUT-DOCKER.md`](./docs/WITHOUT-DOCKER.md) — running the bot with only Node.js: setup, keeping it running (pm2, systemd, Windows Startup folder), updating.
-- [`docs/PROXMOX.md`](./docs/PROXMOX.md) — a Proxmox LXC container with the bot in it, from one command on the host; also `deploy/install-linux.sh` for any Debian/Ubuntu machine.
+- [`docs/PROXMOX.md`](./docs/PROXMOX.md) — a Proxmox LXC container with the bot in it, from one command on the host (or, if you prefer them, in the community-scripts format); also `deploy/install-linux.sh` for any Debian/Ubuntu machine.
 - [`docs/TESTING.md`](./docs/TESTING.md) — a self-contained walkthrough for a friend/tester to clone this, stand up their own bot, and try it against a throwaway server.
 
 ## Health checks & troubleshooting
