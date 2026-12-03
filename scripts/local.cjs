@@ -250,7 +250,8 @@ async function update() {
 
 async function main() {
   const command = process.argv[2];
-  if (command === 'setup') return setup();
+  // --quiet: used by deploy/install-linux.sh, which prints its own next steps.
+  if (command === 'setup') return setup({ quiet: process.argv.includes('--quiet') });
   if (command === 'start') return start();
   if (command === 'update') return update();
   console.log('Usage: node scripts/local.cjs <setup|start|update>   (see docs/WITHOUT-DOCKER.md)');
