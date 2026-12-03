@@ -41,7 +41,7 @@ jobs:
       - run: npm run lint
       # The shell scripts hosts run as root (installers, entrypoint).
       # shellcheck comes preinstalled on GitHub's Ubuntu runners.
-      - run: shellcheck docker-entrypoint.sh scripts/*.sh start-bot.command deploy/*.sh deploy/proxmox/*.sh
+      - run: shellcheck docker-entrypoint.sh scripts/*.sh start-bot.command deploy/*.sh deploy/proxmox/*.sh deploy/proxmox/community-scripts/*/*.sh
       - run: npm test
       - run: npm run build
       # Every command, /setup screen, button and background job against a

@@ -21,7 +21,13 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { spawnSync } = require('node:child_process');
 
-const { nodeVersionOk, readEnvValue, setEnvValue, looksLikeToken } = require('./local-helpers.cjs');
+const {
+  nodeVersionOk,
+  readEnvValue,
+  setEnvValue,
+  looksLikeToken,
+  backupFileName,
+} = require('./local-helpers.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const IS_WINDOWS = process.platform === 'win32';
@@ -217,8 +223,16 @@ async function update() {
   checkNode();
   process.chdir(ROOT);
   const backup = path.join(ROOT, 'dist', 'scripts', 'backup.js');
+  const db = path.join(ROOT, 'data', 'bot.db');
   loadEnv();
-  if (fs.existsSync(backup) && fs.existsSync(path.join(ROOT, 'data', 'bot.db'))) {
+  if (fs.existsSync(db) && !process.env.DISCORD_TOKEN) {
+    // backup.js checks the whole config and stops without a token. With no
+    // token the bot can't be running, so a plain copy of the file is safe.
+    say('backing up the database first...');
+    const dest = path.join(ROOT, 'data', 'backups', backupFileName());
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(db, dest);
+  } else if (fs.existsSync(backup) && fs.existsSync(db)) {
     say('backing up the database first...');
     if (!run(process.execPath, [backup]).ok)
       fail('The backup failed, so nothing was updated.', 'See the message above.');
