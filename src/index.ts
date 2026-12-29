@@ -1,4 +1,4 @@
-import { config } from './config';
+import { config, settingsAt } from './config';
 import { client } from './discord/client';
 import { loadCommands } from './discord/commandHandler';
 import { loadEvents } from './discord/eventHandler';
@@ -45,9 +45,9 @@ function handleLoginError(err: Error): void {
     ].filter(Boolean);
     logger.error(
       `Discord rejected the connection: ${message}`,
-      `.env turns on ${wanted.join(', ')}, but the matching switch isn't on for your bot yet. ` +
+      `Your settings (${settingsAt}) turn on ${wanted.join(', ')}, but the matching switch isn't on for your bot yet. ` +
         'Go to https://discord.com/developers/applications → your application → Bot → Privileged Gateway Intents, ' +
-        'turn those on and click Save Changes, then restart. Or set the matching ENABLE_... line in .env back to false.',
+        `turn those on and click Save Changes, then restart. Or set the matching ENABLE_... line in ${settingsAt} back to false.`,
     );
     return;
   }
@@ -55,7 +55,7 @@ function handleLoginError(err: Error): void {
   if (message.includes('TOKEN_INVALID') || message.includes('An invalid token was provided')) {
     logger.error(
       `Discord rejected the bot token: ${message}`,
-      'Double check DISCORD_TOKEN in .env against the Bot tab at https://discord.com/developers/applications ' +
+      `Double check DISCORD_TOKEN in ${settingsAt} against the Bot tab at https://discord.com/developers/applications ` +
         '(Bot → Reset Token). It must be the bot token from the Bot tab, not the "Client Secret" from the OAuth2 tab, ' +
         'and it may have been regenerated since you copied it.',
     );

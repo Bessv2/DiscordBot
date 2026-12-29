@@ -4,6 +4,10 @@
 # migration step. Safe to run on every boot: a no-op when nothing changed.
 set -e
 
+# Prisma's CLI reads this itself and never sees the bot's default (src/config.ts).
+# Online hosts (docs/ONLINE.md) have no .env to supply it, only a token.
+export DATABASE_URL="${DATABASE_URL:-file:../data/bot.db}"
+
 echo "[entrypoint] applying database migrations..."
 npx prisma migrate deploy
 

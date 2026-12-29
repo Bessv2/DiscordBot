@@ -1,5 +1,5 @@
 import { Client, OAuth2Scopes, PermissionFlagsBits } from 'discord.js';
-import { config } from '../config';
+import { config, settingsAt } from '../config';
 import { logger } from '../lib/logger';
 import { prisma } from '../lib/db';
 import { startScheduler } from '../scheduler';
@@ -65,7 +65,7 @@ async function warnIfContentFiltersDisabled(): Promise<void> {
   if (affected > 0) {
     logger.warn(
       `${affected} guild(s) have the invite-link or word filter turned on, but ENABLE_MESSAGE_CONTENT=false so they won't run.`,
-      'Enable "Message Content Intent" in the Discord Developer Portal, then set ENABLE_MESSAGE_CONTENT=true in .env and restart.',
+      `Enable "Message Content Intent" in the Discord Developer Portal, then set ENABLE_MESSAGE_CONTENT=true in ${settingsAt} and restart.`,
     );
   }
 }

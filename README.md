@@ -2,9 +2,24 @@
 
 A self-hostable Discord bot for running a community: moderation with automatic warn punishments, auto-mod, server logs, tickets, role menus, welcome messages, levels, giveaways, and a music player for your voice channels (YouTube, Spotify, SoundCloud). No third-party dashboard, no subscription, no cloud account holding your server's data: you run it, you own the database. See [`PROJECT.md`](./PROJECT.md) for the full project guidelines this bot is built against.
 
-**It runs 24/7 on its own.** Put it on any machine that stays switched on (a Raspberry Pi, an old laptop, a home server, or a cheap rented server) and it starts by itself when that machine boots, restarts itself if it crashes, and keeps its database on that machine's disk. Nobody has to be logged in, and no window or terminal has to stay open. See [Where to run it](#where-to-run-it-so-its-always-on) first.
+**It runs 24/7 on its own.** Have a hosting company run it for you, or put it on any machine that stays switched on (a Raspberry Pi, an old laptop, a home server, or a cheap rented server): it starts by itself when that machine boots, restarts itself if it crashes, and keeps its database on that machine's disk. Nobody has to be logged in, and no window or terminal has to stay open. See [Where to run it](#where-to-run-it-so-its-always-on) first.
 
-**Never set up a bot before?** Follow [Setup, step by step](#setup-step-by-step) below. It assumes no technical background. You only copy and paste, there's no coding, and it takes about 20 minutes. Already comfortable with Docker? Skip to the [short version](#short-version-for-docker-users). Can't or don't want to use Docker? [Run it with just Node.js](./docs/WITHOUT-DOCKER.md) instead: same bot, set up with `npm run setup`, on Windows, Mac, Linux or a Raspberry Pi. Running Proxmox? [One command creates a container with the bot in it](./docs/PROXMOX.md).
+## Three ways to run it
+
+It's the same bot with the same features each way. None of them needs coding.
+
+| | 🌐 **Online** | 🐳 **Docker** | 💻 **Without Docker** |
+| --- | --- | --- | --- |
+| **What it is** | A hosting company runs it. You set it up in your web browser | It runs in the background on your computer or server | It runs directly on your computer or server |
+| **You install** | Nothing | Docker | Node.js |
+| **Commands to type** | None | A few to copy and paste | Two, or double-click a file on Windows and Mac |
+| **Online 24/7** | Yes, with your computer off | While that computer is on | While that computer is on (on Windows and Mac, while its window is open, unless you [set it to run in the background](./docs/WITHOUT-DOCKER.md#keeping-it-running)) |
+| **Cost** | About $5–7 a month | Free on your own computer | Free on your own computer |
+| **Start here** | **[Online guide](./docs/ONLINE.md)** | **[Setup, step by step](#setup-step-by-step)**, or the [short version](#short-version-for-docker-users) | **[Guide without Docker](./docs/WITHOUT-DOCKER.md)** |
+
+**Quickest of all:** [get a bot token](./docs/ONLINE.md#first-get-your-bot-token), then click this and paste it in:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Bessv2/DiscordBot)
 
 ## Where to run it so it's always on
 
@@ -15,16 +30,18 @@ A bot is a program, so some computer has to be running it. Pick the machine firs
 | **A Raspberry Pi, old laptop or home server** running Linux | Free if you have one; a Pi 4/5 uses about as much power as a phone charger | **The best choice**, and the best for music: YouTube rarely blocks home internet connections | [Linux installer](./docs/WITHOUT-DOCKER.md#linux-server-or-raspberry-pi-the-one-command-installer-247): one command installs the bot as a system service |
 | **A rented Linux server (VPS)** from any provider | About $4–6 a month | No hardware at home; always online | The same Linux installer, or Docker (`docker compose up -d`) |
 | **Proxmox** home server | Free | You already run Proxmox | [One command creates a container](./docs/PROXMOX.md) with the bot as a service |
-| **Railway** (hosting service) | About $5 a month | No server of any kind to look after | [Railway guide](./docs/RAILWAY.md). Add the storage **volume** it describes, or the database is wiped on every redeploy |
+| **Render or Railway** (hosting services) | About $5–7 a month | No computer or server to look after; set up in a web browser | [Online guide](./docs/ONLINE.md) |
 | **Your own Windows or Mac PC** with Docker Desktop | Free | Trying it out | [Setup, step by step](#setup-step-by-step). The bot is only online while the PC is on and you're signed in, so it isn't 24/7 |
 
 On Linux (Pi, home server, VPS, Proxmox) the installer sets the bot up as a **systemd service**, and Docker's `restart: unless-stopped` does the same job for Docker installs. Either way the bot starts when the machine boots, without anyone signing in, and is restarted automatically if it ever crashes. Its database, settings and backups live in the `data` folder on that machine; the bot also makes a backup copy every day (`data/backups`, the last 7 are kept).
 
-**Music on rented servers:** YouTube sometimes blocks servers in data centres (VPS, Railway) with "Sign in to confirm you're not a bot". The bot then plays the song from SoundCloud instead where it can, and logs how to fix it properly. See [Music](#music). A home connection avoids this.
+**Music on rented servers:** YouTube sometimes blocks servers in data centres (VPS, Render, Railway) with "Sign in to confirm you're not a bot". The bot then plays the song from SoundCloud instead where it can, and logs how to fix it properly. See [Music](#music). A home connection avoids this.
 
 **Already running it?** To update, run `docker compose pull` and then `docker compose up -d` in the bot folder. See [Updating to a new version](#updating-to-a-new-version).
 
 ## Setup, step by step
+
+This is the Docker way. Rather not install anything? Use the [online guide](./docs/ONLINE.md).
 
 **What you need:**
 - A computer running Windows 10/11, macOS, or Linux. The bot only runs while this computer is on. For 24/7, use a machine that stays on: see [Where to run it](#where-to-run-it-so-its-always-on).
@@ -258,9 +275,9 @@ npm run update-bot   # backup, git pull, reinstall, rebuild, migrate
 
 On Windows and macOS, double-clicking `start-bot.cmd` / `start-bot.command` does the same as `npm run bot` (and the setup on first run). To keep it running: `pm2 start ecosystem.config.cjs` (Mac/Linux/Pi), the systemd unit in [`deploy/discord-mod-bot.service`](./deploy/discord-mod-bot.service) (Linux), or a shortcut in the Startup folder (Windows). For music, also install `ffmpeg` and [`yt-dlp`](https://github.com/yt-dlp/yt-dlp#installation) so both are on the `PATH` (the Linux installer does this for you).
 
-### Deploying on Railway
+### Running it online
 
-If you'd rather not manage a VPS, see [`docs/RAILWAY.md`](./docs/RAILWAY.md) — connects this repo to [Railway](https://railway.com) and builds the same `Dockerfile` you'd use locally. (No "Deploy on Railway" button here — that needs a published Railway Template from a live account, which a repo file can't create on its own; the doc explains why and how to get one later if you want it.)
+No computer or server of your own: see [`docs/ONLINE.md`](./docs/ONLINE.md). [`render.yaml`](./render.yaml) is what the **Deploy to Render** button uses (the ready-made image as a background worker, with a 1 GB disk at `/app/data`); Railway runs the same image with a volume you attach.
 
 ## Music
 

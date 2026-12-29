@@ -50,7 +50,8 @@ COPY docker-entrypoint.sh ./docker-entrypoint.sh
 # .gitattributes applying (e.g. an older clone) — CRLF breaks the shebang.
 RUN sed -i 's/\r$//' ./docker-entrypoint.sh && chmod +x ./docker-entrypoint.sh && mkdir -p /app/data
 
-VOLUME ["/app/data"]
+# The database lives in /app/data: mount something there (docker-compose.yml
+# does). No VOLUME line, because Railway refuses to build a Dockerfile with one.
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 CMD ["node", "dist/index.js"]

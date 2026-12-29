@@ -1,6 +1,7 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { detectOnlineHost, settingsPlace } from './lib/onlineHost';
 
 // Load .env from the project root explicitly rather than relying on
 // process.cwd() — a process manager (pm2, systemd) may launch this with a
@@ -107,6 +108,12 @@ const envSchema = z.object({
   TWITCH_CLIENT_SECRET: z.string().optional(),
   YOUTUBE_API_KEY: z.string().optional(),
 
+  // Set by the online hosts themselves, never by you: they let messages say
+  // where to fix a setting there, and warn when Railway has no storage volume.
+  RENDER: z.string().optional(),
+  RAILWAY_PROJECT_ID: z.string().optional(),
+  RAILWAY_VOLUME_MOUNT_PATH: z.string().optional(),
+
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
 });
@@ -119,9 +126,12 @@ function loadConfig(): AppConfig {
     const issues = parsed.error.issues
       .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
       .join('\n');
+    const host = detectOnlineHost(process.env);
     console.error(
-      `[startup] Invalid or missing configuration in .env:\n${issues}\n\n` +
-        `Fix: copy .env.example to .env if you haven't, and fill in the required values.`,
+      `[startup] Invalid or missing configuration in ${settingsPlace(host)}:\n${issues}\n\n` +
+        (host
+          ? `Fix: open ${settingsPlace(host)}, fill in the values above, save and redeploy.`
+          : `Fix: copy .env.example to .env if you haven't, and fill in the required values.`),
     );
     process.exit(1);
   }
@@ -133,3 +143,8 @@ function loadConfig(): AppConfig {
 }
 
 export const config = loadConfig();
+
+/** The online host the bot runs on, or null on your own machine. */
+export const onlineHost = detectOnlineHost(config);
+/** Where the host changes settings: ".env", or the online host's settings page. */
+export const settingsAt = settingsPlace(onlineHost);
