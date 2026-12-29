@@ -27,10 +27,10 @@ const {
   setEnvValue,
   looksLikeToken,
   backupFileName,
+  npmInvocation,
 } = require('./local-helpers.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const IS_WINDOWS = process.platform === 'win32';
 
 // ── Output ─────────────────────────────────────────────────────────────────
 
@@ -63,13 +63,13 @@ function childEnv(extra = {}) {
 }
 
 function run(cmd, args, opts = {}) {
-  // npm is npm.cmd on Windows, which Node only runs through a shell. The
-  // arguments are fixed strings from this file, never user input.
+  // No shell, except npm's last-resort fallback on Windows (see npmInvocation),
+  // which passes one command string and no args.
   const result = spawnSync(cmd, args, {
     cwd: ROOT,
     stdio: 'inherit',
     env: childEnv(opts.env),
-    shell: IS_WINDOWS && cmd === 'npm',
+    shell: Boolean(opts.shell),
     timeout: opts.timeout,
   });
   if (result.error && result.error.code === 'ENOENT') return { ok: false, missing: true };
@@ -78,7 +78,13 @@ function run(cmd, args, opts = {}) {
 
 function npm(args, what) {
   say(`${what}...`);
-  const r = run('npm', args);
+  const how = npmInvocation(args, {
+    platform: process.platform,
+    execPath: process.execPath,
+    npmExecPath: process.env.npm_execpath,
+    exists: fs.existsSync,
+  });
+  const r = run(how.cmd, how.args, { shell: how.shell });
   if (r.missing)
     fail('npm was not found.', 'It comes with Node.js: reinstall Node from https://nodejs.org.');
   if (!r.ok) {

@@ -2,6 +2,8 @@
 // tested (tests/localLauncher.test.ts) without running the launcher.
 'use strict';
 
+const path = require('node:path');
+
 const MIN_NODE = [22, 12, 0];
 
 /** True when a version string like "v22.12.0" is at least MIN_NODE. */
@@ -44,8 +46,43 @@ function backupFileName(now = new Date()) {
   return `bot-${now.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}.db`;
 }
 
+/** One argument for a cmd.exe command line: plain words as they are, anything else in double quotes. */
+function quoteForCmd(arg) {
+  const s = String(arg);
+  return /^[\w@+=:,./-]+$/.test(s) ? s : `"${s.replace(/"/g, '""')}"`;
+}
+
+/**
+ * How to run `npm <args>`: { cmd, args, shell } for spawnSync.
+ *
+ * On Windows npm is npm.cmd, which Node only runs through a shell, and Node 24
+ * warns (DEP0190) whenever shell is on and args are passed as an array. So on
+ * Windows we run npm's own JS entry with this Node instead, no shell at all:
+ * npm_execpath when we were started by npm (npm run setup), otherwise the
+ * npm-cli.js the Node installer puts next to node.exe (start-bot.cmd runs
+ * `node scripts\local.cjs` directly). Only if neither exists (an unusual Node
+ * install) do we fall back to the shell, with one pre-quoted command string
+ * and no args array, which Node doesn't warn about. macOS/Linux: plain `npm`.
+ */
+function npmInvocation(npmArgs, { platform, execPath, npmExecPath, exists }) {
+  if (platform !== 'win32') return { cmd: 'npm', args: npmArgs, shell: false };
+  const win = path.win32;
+  const candidates = [];
+  // Only npm's own entry: under pnpm or yarn npm_execpath points at them, and
+  // `pnpm ci` is not `npm ci`.
+  if (npmExecPath && /^npm-cli\.c?js$/i.test(win.basename(npmExecPath)))
+    candidates.push(npmExecPath);
+  candidates.push(win.join(win.dirname(execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'));
+  for (const cli of candidates) {
+    if (exists(cli)) return { cmd: execPath, args: [cli, ...npmArgs], shell: false };
+  }
+  return { cmd: ['npm', ...npmArgs].map(quoteForCmd).join(' '), args: [], shell: true };
+}
+
 module.exports = {
   MIN_NODE,
+  quoteForCmd,
+  npmInvocation,
   nodeVersionOk,
   readEnvValue,
   setEnvValue,
