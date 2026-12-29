@@ -98,11 +98,11 @@ ${a.kind === 'webhook' ? '' : `<form class="inline" method="post" action="/addon
     .join('');
 
   const body = `${banner}<h1>Add-ons</h1>
-<p class="muted">Have the bot post from other places: news feeds and patch notes, Steam game news, Epic free games, your game server going up or down, and other apps through webhooks. Up to 25 per server. In Discord: <code>/addons</code>.</p>
+<p class="muted">Have the bot post from other places: news feeds, blogs, subreddits, YouTube uploads and patch notes (RSS), and other apps through webhooks. Up to 25 per server. In Discord: <code>/addons</code>.</p>
 <div class="card"><h2>Connected</h2>${addons.length ? `<table class="feat">${rows}</table>` : '<p class="muted">Nothing yet. Add one below.</p>'}</div>
 <form class="card" method="post" action="/addons">${csrfInput(shell)}<h2>Add one</h2>
 <label for="kind">Type</label><select id="kind" name="kind" required>${kindOptions}</select>
-<label for="target">Target<span class="help">Feed address, Steam app ID, or game|host|port. Leave empty for Epic free games and webhooks.</span></label><input id="target" type="text" name="target" maxlength="500">
+<label for="target">Target<span class="help">Feed address (https://...). Leave empty for webhooks.</span></label><input id="target" type="text" name="target" maxlength="500">
 <label for="channelId">Post in</label><select id="channelId" name="channelId" required>${channelOptions}</select>
 <label for="name">Name (optional)</label><input id="name" type="text" name="name" maxlength="80">
 <label for="mentionRoleId">Ping a role with each post (optional)</label><select id="mentionRoleId" name="mentionRoleId"><option value="">(no ping)</option>${roleOptions}</select>

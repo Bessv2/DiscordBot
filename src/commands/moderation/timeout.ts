@@ -7,12 +7,11 @@ export const timeoutCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('timeout')
     .setDescription('Time out a member for a set duration and log it to their case history.')
-    .addUserOption((o) => o.setName('user').setDescription('The member to time out').setRequired(true))
+    .addUserOption((o) =>
+      o.setName('user').setDescription('The member to time out').setRequired(true),
+    )
     .addStringOption((o) =>
-      o
-        .setName('duration')
-        .setDescription('e.g. 10m, 1h, 1d (max 28 days)')
-        .setRequired(true),
+      o.setName('duration').setDescription('e.g. 10m, 1h, 1d (max 28 days)').setRequired(true),
     )
     .addStringOption((o) =>
       o.setName('reason').setDescription('Why are you timing them out?').setRequired(false),
@@ -29,7 +28,8 @@ export const timeoutCommand: Command = {
     const durationMs = parseDuration(durationInput);
     if (durationMs === null) {
       await interaction.reply({
-        content: 'Could not parse that duration (max 365d). Try something like `10m`, `1h`, or `1d`.',
+        content:
+          'Could not parse that duration (max 365d). Try something like `10m`, `1h`, or `1d`.',
         ephemeral: true,
       });
       return;

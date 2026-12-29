@@ -1,15 +1,33 @@
 # Discord Moderation Bot
 
-A self-hostable Discord moderation and utility bot. No third-party dashboard, no subscription, no cloud account holding your server's data — you run it, you own the database. See [`PROJECT.md`](./PROJECT.md) for the full project guidelines this bot is built against.
+A self-hostable Discord bot for running a community: moderation with automatic warn punishments, auto-mod, server logs, tickets, role menus, welcome messages, levels, giveaways, and a music player for your voice channels (YouTube, Spotify, SoundCloud). No third-party dashboard, no subscription, no cloud account holding your server's data: you run it, you own the database. See [`PROJECT.md`](./PROJECT.md) for the full project guidelines this bot is built against.
+
+**It runs 24/7 on its own.** Put it on any machine that stays switched on (a Raspberry Pi, an old laptop, a home server, or a cheap rented server) and it starts by itself when that machine boots, restarts itself if it crashes, and keeps its database on that machine's disk. Nobody has to be logged in, and no window or terminal has to stay open. See [Where to run it](#where-to-run-it-so-its-always-on) first.
 
 **Never set up a bot before?** Follow [Setup, step by step](#setup-step-by-step) below. It assumes no technical background. You only copy and paste, there's no coding, and it takes about 20 minutes. Already comfortable with Docker? Skip to the [short version](#short-version-for-docker-users). Can't or don't want to use Docker? [Run it with just Node.js](./docs/WITHOUT-DOCKER.md) instead: same bot, set up with `npm run setup`, on Windows, Mac, Linux or a Raspberry Pi. Running Proxmox? [One command creates a container with the bot in it](./docs/PROXMOX.md).
+
+## Where to run it so it's always on
+
+A bot is a program, so some computer has to be running it. Pick the machine first; the setup is the same few steps on all of them.
+
+| Where | Cost | Good for | How |
+| --- | --- | --- | --- |
+| **A Raspberry Pi, old laptop or home server** running Linux | Free if you have one; a Pi 4/5 uses about as much power as a phone charger | **The best choice**, and the best for music: YouTube rarely blocks home internet connections | [Linux installer](./docs/WITHOUT-DOCKER.md#linux-server-or-raspberry-pi-the-one-command-installer-247): one command installs the bot as a system service |
+| **A rented Linux server (VPS)** from any provider | About $4–6 a month | No hardware at home; always online | The same Linux installer, or Docker (`docker compose up -d`) |
+| **Proxmox** home server | Free | You already run Proxmox | [One command creates a container](./docs/PROXMOX.md) with the bot as a service |
+| **Railway** (hosting service) | About $5 a month | No server of any kind to look after | [Railway guide](./docs/RAILWAY.md). Add the storage **volume** it describes, or the database is wiped on every redeploy |
+| **Your own Windows or Mac PC** with Docker Desktop | Free | Trying it out | [Setup, step by step](#setup-step-by-step). The bot is only online while the PC is on and you're signed in, so it isn't 24/7 |
+
+On Linux (Pi, home server, VPS, Proxmox) the installer sets the bot up as a **systemd service**, and Docker's `restart: unless-stopped` does the same job for Docker installs. Either way the bot starts when the machine boots, without anyone signing in, and is restarted automatically if it ever crashes. Its database, settings and backups live in the `data` folder on that machine; the bot also makes a backup copy every day (`data/backups`, the last 7 are kept).
+
+**Music on rented servers:** YouTube sometimes blocks servers in data centres (VPS, Railway) with "Sign in to confirm you're not a bot". The bot then plays the song from SoundCloud instead where it can, and logs how to fix it properly. See [Music](#music). A home connection avoids this.
 
 **Already running it?** To update, run `docker compose pull` and then `docker compose up -d` in the bot folder. See [Updating to a new version](#updating-to-a-new-version).
 
 ## Setup, step by step
 
 **What you need:**
-- A computer running Windows 10/11, macOS, or Linux. The bot only runs while this computer is on, so see [Keeping it running](#keeping-it-running) if you want it online 24/7.
+- A computer running Windows 10/11, macOS, or Linux. The bot only runs while this computer is on. For 24/7, use a machine that stays on: see [Where to run it](#where-to-run-it-so-its-always-on).
 - A Discord account with **Manage Server** permission on the server you want to add the bot to. Owning the server is enough.
 - About 2 GB of free disk space.
 
@@ -49,13 +67,14 @@ Open the folder. You should see files named `docker-compose.yml`, `Dockerfile` a
 
 That code is your **bot token**. Keep this browser tab open, because you'll paste the token in the next step. **Treat it like a password.** Anyone who has it can control your bot. Discord only shows it once, but if you lose it you can click **Reset Token** again and use the new one.
 
-> **Optional extra features.** Further down the same **Bot** page, under **Privileged Gateway Intents**, there are three switches. You don't need any of them for moderation commands to work. Each one unlocks a few features:
+> **Optional extra features.** Further down the same **Bot** page, under **Privileged Gateway Intents**, there are switches for optional features. You don't need any of them for moderation commands to work. Each one unlocks a few features:
 >
 > | Switch on Discord | Turns on | Line to change in `.env` (step 4) |
 > | --- | --- | --- |
-> | **Message Content Intent** | Invite-link filter, banned-word filter, mention-spam detection, `!` commands | `ENABLE_MESSAGE_CONTENT=true` |
-> | **Server Members Intent** | Welcome/goodbye messages, anti-raid join detection | `ENABLE_GUILD_MEMBERS=true` |
-> | **Presence Intent** | `/activityrole` (roles based on the game someone is playing) | `ENABLE_PRESENCE=true` |
+> | **Message Content Intent** | Invite-link filter, banned-word filter, mention-spam detection, message text in logs | `ENABLE_MESSAGE_CONTENT=true` |
+> | **Server Members Intent** | Welcome/goodbye messages, join roles, anti-raid join detection | `ENABLE_GUILD_MEMBERS=true` |
+>
+> Leave **Presence Intent** off: the bot doesn't use it.
 >
 > You need to do **both**: flip the switch here and click **Save Changes**, *and* change the matching line in `.env`. If you change `.env` but forget the switch, the bot won't start, and its log will tell you which switch is missing.
 
@@ -123,10 +142,11 @@ The bot writes your personal invite link in its log the first time it starts.
 
 In any channel on your server, type `/setup` and pick it from the menu that pops up. Only you can see what it shows.
 
-It opens on a **feature map**: every feature the bot has, with ✅ working, ◽ not set up yet (for example, no channel picked), ⬜ off, or ⚠️ needs something. From there:
-- **🚀 Quick start** walks you through the three essentials: the mod-log channel, auto-moderation, and who can moderate.
-- **Pick any feature** from the menu to turn it on or off and choose its channels and roles: welcome messages, levels and role rewards, starboard, birthdays, music and watch parties, game-night maps, and the rest.
-- **Skip** is on every screen. Nothing is required, and every feature works with sensible defaults. **Skip for now** closes the wizard, and you can come back with `/setup` any time.
+It opens on a short home screen:
+- **Start here** lists the four things worth setting first: the mod-log channel, auto-moderation, who can moderate, and welcome messages. **🚀 Quick start** walks you through those four, one screen each.
+- **Starting point** switches a whole set of features on or off in one click: *Just moderation*, *Community* (moderation plus welcome, levels, tickets, role menus, music…), or *Everything*. Your channels and settings are kept; you can change any single feature afterwards.
+- **Three menus** (Moderation, Community, Music & media) open any feature to turn it on or off and pick its channels and roles.
+- **Skip** is on every screen. Nothing is required, and every feature works with sensible defaults.
 
 Changes save the moment you make them.
 
@@ -136,7 +156,7 @@ Prefer a web page? There's an optional [web dashboard](#web-dashboard) with the 
 
 ### Step 8 — You're done
 
-Try `/warn`, `/timeout`, `/cases`, `/userinfo`, `/poll` or `/remind`. Type `/` in Discord to see every command. Change any setting later with `/config`, without touching any files.
+Try `/warn`, `/timeout`, `/cases`, `/rolemenu` or `/play`. Type `/` in Discord to see every command, or `/help`. Change any setting later with `/config`, without touching any files.
 
 ## Keeping it running
 
@@ -144,7 +164,7 @@ Try `/warn`, `/timeout`, `/cases`, `/userinfo`, `/poll` or `/remind`. Type `/` i
 - **To have it come back after a reboot:** open Docker Desktop → **Settings** (gear icon) → **General** → tick **Start Docker Desktop when you sign in to your computer**.
 - **To stop the bot:** click the ■ stop button next to **discord-mod-bot** in Docker Desktop. Click ▶ to start it again.
 - **Not using Docker?** See [Keeping it running](./docs/WITHOUT-DOCKER.md#keeping-it-running) in the no-Docker guide (pm2, systemd, or the Windows Startup folder).
-- **For 24/7 uptime** without leaving a PC on: run the same steps on a Raspberry Pi or a cheap ($5/month) Linux VPS, put it in a container on a [Proxmox](./docs/PROXMOX.md) server, or use [Railway](./docs/RAILWAY.md), which doesn't need a computer at all.
+- **For 24/7 uptime** without leaving a PC on: see [Where to run it](#where-to-run-it-so-its-always-on). On a Linux machine the bot runs as a service that starts at boot with nobody logged in.
 
 Your data (settings, case history, levels, and so on) lives in the `data` folder inside the bot folder. **To back it up, stop the bot and copy that `data` folder somewhere safe.** See [`docs/BACKUP.md`](./docs/BACKUP.md) for an automatic option.
 
@@ -171,7 +191,7 @@ The first line downloads the newest version of the bot, and the second restarts 
    If there's nothing new, `pull` says the image is up to date and `up -d` leaves the bot running as it was.
 4. **Check it came back:** run `docker compose logs --tail 30 bot` (or open the bot's **Logs** tab in Docker Desktop) and look for `Logged in as`.
 
-This works the same for the music image (`BOT_IMAGE_TAG=music`): `pull` downloads whichever one your `.env` picks.
+Music is included in the one image, so there's nothing extra to download. (`BOT_IMAGE_TAG=music` from older setups still works: it's the same image.)
 
 ### Or let it update itself
 
@@ -236,26 +256,33 @@ npm run bot          # applies pending migrations, then runs the bot (Ctrl+C sto
 npm run update-bot   # backup, git pull, reinstall, rebuild, migrate
 ```
 
-On Windows and macOS, double-clicking `start-bot.cmd` / `start-bot.command` does the same as `npm run bot` (and the setup on first run). To keep it running: `pm2 start ecosystem.config.cjs` (Mac/Linux/Pi), the systemd unit in [`deploy/discord-mod-bot.service`](./deploy/discord-mod-bot.service) (Linux), or a shortcut in the Startup folder (Windows). For `/music`, also install `ffmpeg` and [`yt-dlp`](https://github.com/yt-dlp/yt-dlp#installation) so both are on the `PATH`.
+On Windows and macOS, double-clicking `start-bot.cmd` / `start-bot.command` does the same as `npm run bot` (and the setup on first run). To keep it running: `pm2 start ecosystem.config.cjs` (Mac/Linux/Pi), the systemd unit in [`deploy/discord-mod-bot.service`](./deploy/discord-mod-bot.service) (Linux), or a shortcut in the Startup folder (Windows). For music, also install `ffmpeg` and [`yt-dlp`](https://github.com/yt-dlp/yt-dlp#installation) so both are on the `PATH` (the Linux installer does this for you).
 
 ### Deploying on Railway
 
 If you'd rather not manage a VPS, see [`docs/RAILWAY.md`](./docs/RAILWAY.md) — connects this repo to [Railway](https://railway.com) and builds the same `Dockerfile` you'd use locally. (No "Deploy on Railway" button here — that needs a published Railway Template from a live account, which a repo file can't create on its own; the doc explains why and how to get one later if you want it.)
 
-## Music and watch parties
+## Music
 
-There are two ways to listen together, and you can use both:
+The bot joins your voice channel and plays music, like Jockie or the old music bots. It's **on by default** and needs no setup: join a voice channel and type `/play`.
 
-| | `/jam` (Watch Together) | `/music` (the bot plays) |
-| --- | --- | --- |
-| How it works | Opens Discord's own YouTube **Watch Together** activity in your voice channel. Everyone watches and hears it in sync and can queue videos and playlists. | The bot joins your voice channel and plays songs, playlists or searches from YouTube, with a shared queue, skip, shuffle and pause. |
-| Setup | None. On for every server. | Off by default. Its host turns it on (below). |
-| Cost to run | Nothing: Discord does the streaming. | About 100–200 MB more RAM while playing, plus some CPU for ffmpeg. Nothing while idle. |
-| YouTube's rules | Official Discord feature. | Streaming YouTube through a bot is against YouTube's Terms of Service. That's the host's call. |
+| Command | What it does |
+| --- | --- |
+| `/play song:` | Plays a link or searches for a song name. Works with **YouTube** (videos and playlists), **Spotify** (tracks, albums, playlists), **SoundCloud**, **Deezer**, and live streams. `next:True` puts it at the front of the queue; `search_on:SoundCloud` searches there instead. |
+| `/skip`, `/stop`, `/queue`, `/nowplaying` | The basics. `/skip to:5` jumps ahead. |
+| `/music …` | `pause`, `resume`, `loop` (song or queue), `volume`, `seek`, `shuffle`, `remove`, `move`, `clear`, `autoplay` (keeps playing related songs when the queue runs out) and `stay` (24/7 mode: stays in the channel when nothing's playing). |
 
-**Turning on `/music` (for whoever runs the bot):** in `.env`, set `ENABLE_MUSIC=true` **and** `BOT_IMAGE_TAG=music` (the image that includes ffmpeg and yt-dlp), then run `docker compose up -d`. The log should say `Music is on: ffmpeg and yt-dlp found.` Because YouTube changes often, the music image updates yt-dlp each time it starts. Set `MUSIC_AUTO_UPDATE=false` to stop that.
+The "now playing" message has **pause, skip, stop, loop and shuffle buttons**, and a progress bar. Queues hold up to 1,000 songs.
 
-Server admins can pick a **DJ role** in `/setup` → Music. Then only DJs, moderators, or whoever queued a song can skip or remove it. The bot only accepts YouTube links (anything else is treated as a search), skips live streams and videos over 3 hours, and leaves voice when the queue has been empty for 5 minutes or everyone else has left.
+**Who can control it:** anyone listening, unless an admin picks a **DJ role** in `/setup` → Music. Then skipping, stopping and changing the queue takes the DJ role, moderator rights, being the person who queued the song, or being alone with the bot. The bot leaves after 5 minutes with nothing playing, or when everyone else has left (unless `stay` is on).
+
+**Spotify and Deezer** don't let bots stream their audio, so the bot reads the track list (no account or API key needed) and plays each song from YouTube, falling back to SoundCloud.
+
+**For whoever runs the bot:**
+- Everything it needs (ffmpeg and yt-dlp) is in the Docker image, and the Linux installer installs it. It costs nothing until someone plays something, then about 100–200 MB of RAM and some CPU. To turn music off for every server, set `ENABLE_MUSIC=false` in `.env`; a single server can switch it off in `/setup`.
+- YouTube changes often, so the bot updates yt-dlp each time it starts (`MUSIC_AUTO_UPDATE=false` stops that).
+- **If YouTube blocks your server** ("Sign in to confirm you're not a bot", common on rented servers and Railway, rare at home): the bot plays songs from SoundCloud instead where it can and logs this fix once. In a browser, sign in to YouTube with a spare Google account, export its cookies with a "cookies.txt" extension, and save the file as `data/youtube-cookies.txt` in the bot folder. The bot picks it up on the next song; no restart needed.
+- Streaming YouTube audio through a bot is against YouTube's Terms of Service. That's the host's call. The bot only fetches from YouTube, SoundCloud, Spotify and Deezer, never from addresses people type in, so it can't be pointed at your own network.
 
 ## Web dashboard
 
@@ -287,13 +314,10 @@ Have the bot post from other places. Add them with `/addons add` in Discord or o
 
 | Type | What it posts | Needs |
 | --- | --- | --- |
-| RSS / Atom feed | New items from any feed: game patch notes, blogs, subreddits (add `.rss` to the address), YouTube uploads (`youtube.com/feeds/videos.xml?channel_id=...`) | The feed's address |
-| Steam game news | A game's news and patch notes | The Steam app ID (the number in its store address) |
-| Epic free games | Each game the Epic Games Store gives away, once | Nothing |
-| Game server up/down | When your Minecraft, Valheim, Ark (and ~180 more) server goes offline or comes back, checked every 5 minutes | `game\|host\|port` |
+| RSS / Atom feed | New items from any feed: game patch notes (Steam games have one at `store.steampowered.com/feeds/news/app/<id>`), blogs, subreddits (add `.rss` to the address), YouTube uploads (`youtube.com/feeds/videos.xml?channel_id=...`) | The feed's address |
 | Incoming webhook | Messages other apps send to a private address: game-server plugins, home automation, scripts. It takes the same JSON as a Discord webhook (`{"content": "..."}`), or plain text | The [web dashboard](#web-dashboard) on, and reachable by the sending app |
 
-A new feed doesn't flood the channel with its history: only items that appear after you add it are posted, at most 3 per check. `/addons list` and the dashboard show whether each one is working, and why not if it isn't. The dashboard's **Connected APIs** list shows which optional API keys (Twitch, YouTube, Steam, Riot) the host has set.
+A new feed doesn't flood the channel with its history: only items that appear after you add it are posted, at most 3 per check. `/addons list` and the dashboard show whether each one is working, and why not if it isn't. The dashboard's **Connected APIs** list shows which optional API keys (Twitch, YouTube) the host has set.
 
 ## AI triage (optional)
 
@@ -309,55 +333,46 @@ Idle footprint on a single small guild is roughly **60-100MB RAM** and negligibl
 
 ## Features
 
-**Core moderation**
-- Warn / kick / ban / timeout / mute, each logged to a per-guild, sequentially numbered case history (`/cases`) — `/mute` is role-based and has no time cap, unlike native `/timeout`'s 28-day limit
+**Moderation**
+- Warn / kick / ban / timeout / mute, each logged to a per-server, numbered case history (`/cases`). `/mute` is role-based and has no time cap, unlike Discord's 28-day timeout limit
+- **Warn punishments**: automatic timeout, kick or ban when someone reaches a number of warns you pick (optionally only counting recent ones), set in `/setup` → Mod-log. Off until you set it
 - Auto-mod: message-flood detection, invite-link filtering, word/phrase filter, mention-spam limits, with per-channel exemptions (`/config channel-override`)
+- **Discord's own AutoMod** (optional, per server): the invite, word and mention filters run as Discord AutoMod rules the bot keeps in sync, so they block messages before anyone sees them and work without Message Content. Needs the bot to have Manage Server
 - Anti-raid join-rate detection with optional auto-lockdown (`/lockdown`)
-- Appeal flow: a DM button on every mod action opens a modal, routes to a review channel with Accept/Deny
-- Rich embed mod-log, posted to a channel you choose
-- `/purge` (bulk-delete recent messages, optionally from one member or bots only), `/slowmode`, `/lock` and `/unlock` a channel, `/unban`, `/role add|remove`
-- **Server logs**: a channel recording edited and deleted messages, joins and leaves, nickname and role changes, voice moves, channel and role changes, and bans, including ones done outside the bot. Each kind can be switched off.
-- **Message text in logs is off by default.** Turn it on in `/setup` and pick how many days to keep it; after that the bot edits the text out of old log entries.
-- Role-based permission gates per command scope — on top of, or instead of, Discord's own permission model
-- Slash commands first; legacy `!warn` / `!kick` / `!ban` / `!cases` available as an opt-in (switch and prefix in `/setup`)
-- **Discord's own AutoMod** (optional, per server): the invite, word and mention filters run as Discord AutoMod rules the bot keeps in sync, so they block messages before anyone sees them and work without Message Content. Needs the bot to have Manage Server.
-- **Ban sharing** (`/bannetwork`): servers you trust that use this same bot share bans, as a mod-log alert with a "Ban here too" button or as an automatic ban
-- **AI triage** (optional, off by default): an AI sends messages that look harmful to a review channel for a moderator to decide. It never acts on its own. See [AI triage](#ai-triage-optional).
-- **Case export** (`/exportcases`, or the dashboard): the whole case history as a spreadsheet (CSV) or JSON
-
-**Utility**
-- `/help` lists what works on your server; `/help command:<name>` explains one command
-- `/userinfo`, `/serverinfo`, `/remind`, `/poll`
-- **Add-ons** (`/addons`, or the dashboard): post news feeds and patch notes, Steam game news, Epic free games, game-server up/down alerts, and messages from other apps (webhooks). See [Add-ons](#add-ons).
-- `/setup`: a feature map of everything the bot does, where you turn each feature on or off and pick its channels and roles. `/config` covers the same settings as commands.
-- Optional [web dashboard](#web-dashboard) (`/dashboard`): the same settings and the case history in a browser, with one-time sign-in links instead of passwords
+- Appeals: a DM button on every mod action opens a form, routed to a review channel with Accept/Deny
+- Mod-log channel with a rich embed per action
+- `/purge` (optionally one member, bots only, or messages containing some text), `/slowmode`, `/lock` / `/unlock`, `/unban`, `/role add|remove`
+- **Server logs**: edited and deleted messages, joins and leaves, nickname and role changes, voice moves, channel and role changes, and bans, including ones done outside the bot. Each kind can be switched off. Message text is off by default; turn it on in `/setup` with a retention period, after which the bot edits the text out
+- Role-based permission gates per command scope, on top of or instead of Discord's own permissions
+- **Ban sharing** (`/bannetwork`): servers you trust that use this same bot share bans
+- **AI triage** (optional, off by default): an AI sends messages that look harmful to a review channel for a moderator to decide. It never acts on its own. See [AI triage](#ai-triage-optional)
+- **Case export** (`/exportcases`, or the dashboard): the case history as a spreadsheet (CSV) or JSON
 
 **Community**
-- **Support tickets** (`/ticket`): members press a button to open a private thread with your staff; closing one saves a transcript to a channel you pick
-- **Suggestions** (`/suggest`): ideas posted to a channel with 👍/👎 voting; staff approve or deny with `/suggestion`, and the author gets a DM
-- **Giveaways** (`/giveaway`): enter with a button; winners are drawn and announced automatically, with reroll
-- **Join roles & verification**: give roles on join, and/or a **Verify** button that unlocks the server (stops most spam bots)
-- **Auto-responders** (`/autoresponder`): the bot answers trigger phrases like "how do I join" by itself
-- **Announcements** (`/announce`): styled posts now, later, or every day/week
+- **Role menus** (`/rolemenu`): buttons or a dropdown members click to give themselves roles (pronouns, games, ping roles), optionally "pick one". `/reactionrole` for emoji reactions
+- **Welcome / goodbye** messages with your own text (`/welcome`), **join roles** and a **Verify** button that stops most spam bots
+- **Support tickets** (`/ticket`): a button opens a private thread with your staff; closing saves a transcript
+- **Levels** (`/rank`, `/leaderboard`, `/xp`) with role rewards
+- **Suggestions** (`/suggest`) with voting, approved or denied by staff with `/suggestion`
+- **Giveaways** (`/giveaway`): button entry, automatic draw, reroll
+- **Auto-responders** (`/autoresponder`): answers to trigger phrases like "how do I join"
+- **Announcements** (`/announce`, now, later, daily or weekly) and **`/embed`**, a form for styled messages such as your rules, editable later
+- **Starboard**, **birthdays** (`/birthday`), **custom commands** (`/tag`)
 - **Join-to-create voice**: joining one channel gives you your own room (`/voice rename|limit|lock`), deleted when empty
 
-**Fun & games** (all opt-in, zero cost unless turned on)
-- `/tag` custom commands, `/quote` archive, `/roll` `/coinflip` `/8ball`
-- `/xp` leveling with role rewards, `/rank`, `/leaderboard`
-- `/starboard`, `/reactionrole` self-assignment
-- `/economy` (balance/daily/slots), `/trivia` (with custom question import)
-- `/welcome` / goodbye messages, `/birthday` tracker
-- `/gameserver` status lookup (Minecraft, Valheim, Ark, ~180 others via [gamedig](https://github.com/gamedig/node-gamedig))
-- `/gamestats` (Steam, League of Legends — needs an API key), `/streamwatch` (Twitch/YouTube live alerts — needs API credentials)
-- `/activityrole` (auto-role from Rich Presence), `/lfg` (looking-for-group posts), `/tournament` (bracket tracker)
-- `/map`: per-game map pools for game nights; pick at random or open a Discord poll to vote
-- `/jam` (YouTube Watch Together in voice) and opt-in `/music` (the bot plays YouTube songs and playlists), see [Music and watch parties](#music-and-watch-parties)
+**Music & media**
+- **Music** (`/play`, `/skip`, `/queue`, `/music …`): YouTube, Spotify, SoundCloud and Deezer, with buttons, loop, volume, autoplay and 24/7 mode. See [Music](#music)
+- **Stream alerts** (`/streamwatch`): a post when a Twitch or YouTube channel goes live (needs the host's API keys)
+- **Add-ons** (`/addons`, or the dashboard): news feeds and patch notes, and messages from other apps (webhooks). See [Add-ons](#add-ons)
 
-**For the host**
-- **Plugins** (optional): add your own commands as `.js` files without changing the bot. See [`docs/PLUGINS.md`](./docs/PLUGINS.md).
-- **Daily backups** of the database, kept for a week by default, and `npm run backup` any time. See [Backups](#backups--upgrades).
+**Everywhere**
+- `/setup`: a short home screen with the essentials, one-click starting points, and every feature's switch, channels and roles. `/config` covers the core settings as commands
+- `/help`, `/userinfo`, `/serverinfo`
+- Optional [web dashboard](#web-dashboard) (`/dashboard`): the same settings and the case history in a browser, with one-time sign-in links instead of passwords
+- **Plugins** (optional, for the host): your own commands as `.js` files. See [`docs/PLUGINS.md`](./docs/PLUGINS.md)
+- **Daily backups** of the database, kept for a week by default, and `npm run backup` any time. See [Backups](#backups--upgrades)
 
-Any of these can be switched off per server from `/setup`. A switched-off feature's commands say so, and its background work (stream polling, birthday posts, reaction roles, giveaways, announcements, server logs) stops for that server.
+Any of these can be switched off per server from `/setup`. A switched-off feature's commands say so, and its background work (stream polling, birthday posts, role menus, giveaways, announcements, server logs) stops for that server.
 
 See [`PROJECT.md`](./PROJECT.md) for what's still on the roadmap (cross-server announcements).
 
@@ -366,15 +381,14 @@ See [`PROJECT.md`](./PROJECT.md) for what's still on the roadmap (cross-server a
 | Intent | Required for | Notes |
 | --- | --- | --- |
 | Guilds | Everything | Always on, not privileged |
-| Guild Messages | Flood-based spam detection, prefix commands, XP gain | Always on, not privileged |
+| Guild Messages | Flood-based spam detection, XP gain | Always on, not privileged |
 | Guild Message Reactions | Starboard, reaction-roles | Always on, not privileged |
-| Guild Voice States | `/jam`, `/music`, join-to-create voice, voice logs | Always on, not privileged; a small cache of who is in voice |
+| Guild Voice States | Music, join-to-create voice, voice logs | Always on, not privileged; a small cache of who is in voice |
 | Guild Moderation | Logging bans and unbans done outside the bot | Always on, not privileged |
-| **Message Content** (privileged) | Invite-link filter, word filter, mention-spam detection (unless the server uses Discord's AutoMod for them), AI triage, plugins that read messages, legacy prefix commands, auto-responders, `/purge contains:`, message text in server logs and ticket transcripts, starboard message text | **Opt-in** via `ENABLE_MESSAGE_CONTENT=true` in `.env`. |
+| **Message Content** (privileged) | Invite-link filter, word filter, mention-spam detection (unless the server uses Discord's AutoMod for them), AI triage, plugins that read messages, auto-responders, `/purge contains:`, message text in server logs and ticket transcripts, starboard message text | **Opt-in** via `ENABLE_MESSAGE_CONTENT=true` in `.env`. |
 | **Guild Members** (privileged) | Welcome/goodbye messages, anti-raid join tracking, join roles, join/leave and nickname/role logs, birthday-role cleanup | **Opt-in** via `ENABLE_GUILD_MEMBERS=true` in `.env`. |
-| **Presence** (privileged) | `/activityrole` (reading Rich Presence game activity) | **Opt-in** via `ENABLE_PRESENCE=true` in `.env` — the most invasive one here, off by default. |
 
-Every slash command, warn/kick/ban/timeout/mute, and flood-based spam detection work with all three privileged intents off. The bot checks this at startup and logs a clear warning if a guild has turned on a feature that needs an intent you haven't enabled, instead of silently doing nothing.
+Every slash command, warn/kick/ban/timeout/mute, and flood-based spam detection work with both privileged intents off. The bot never asks for the third one, Presence. The bot checks this at startup and logs a clear warning if a guild has turned on a feature that needs an intent you haven't enabled, instead of silently doing nothing.
 
 
 ## Configuration

@@ -17,14 +17,18 @@ export async function checkBirthdays(client: Client<true>): Promise<void> {
   const day = now.getUTCDate();
   const dateKey = `${now.getUTCFullYear()}-${month}-${day}`;
 
-  const guildConfigs = await prisma.guildConfig.findMany({ where: { birthdayChannelId: { not: null } } });
+  const guildConfigs = await prisma.guildConfig.findMany({
+    where: { birthdayChannelId: { not: null } },
+  });
 
   for (const guildConfig of guildConfigs) {
     if (!isModuleOn(guildConfig, 'birthdays')) continue;
     const guild = await client.guilds.fetch(guildConfig.id).catch(() => null);
     if (!guild) continue;
 
-    const todays = await prisma.birthday.findMany({ where: { guildId: guildConfig.id, month, day } });
+    const todays = await prisma.birthday.findMany({
+      where: { guildId: guildConfig.id, month, day },
+    });
 
     for (const birthday of todays) {
       const key = `${guildConfig.id}:${birthday.userId}:${dateKey}`;
@@ -34,7 +38,9 @@ export async function checkBirthdays(client: Client<true>): Promise<void> {
       const channel = await guild.channels.fetch(guildConfig.birthdayChannelId!).catch(() => null);
       if (channel?.isSendable()) {
         await channel.send(`🎂 Happy birthday, <@${birthday.userId}>!`).catch((err) => {
-          logger.warn(`Could not post birthday announcement in guild ${guildConfig.id}: ${(err as Error).message}`);
+          logger.warn(
+            `Could not post birthday announcement in guild ${guildConfig.id}: ${(err as Error).message}`,
+          );
         });
       }
 

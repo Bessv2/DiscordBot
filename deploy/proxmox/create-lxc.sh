@@ -10,14 +10,14 @@
 # The only question is the bot token (Enter skips it; add it later). Everything
 # else uses a sensible default, or one of these if set in the environment:
 #   CTID (next free)  HOSTNAME_CT (discord-bot)  STORAGE (local-lvm/local-zfs)
-#   TEMPLATE_STORAGE (local)  DISK (4)  MEMORY (1024)  CORES (1)
+#   TEMPLATE_STORAGE (local)  DISK (6)  MEMORY (1024)  CORES (1)
 #   BRIDGE (vmbr0)  IP (dhcp, or e.g. 192.168.1.50/24 with GATEWAY)
-#   MUSIC=yes  DASHBOARD=lan  TOKEN_FILE=/path/to/token  BOT_REF  REPO_URL
+#   MUSIC=no  DASHBOARD=lan  TOKEN_FILE=/path/to/token  BOT_REF  REPO_URL
 #   TEMPLATE (a name from `pveam available`; default: Debian matching the host)
 # NONINTERACTIVE=1 skips the token question too.
 #
 # What it creates: an unprivileged container (Debian, 1 core, 1 GB RAM,
-# 4 GB disk by default), started at boot, with the bot in /opt/discord-mod-bot
+# 6 GB disk by default), started at boot, with the bot in /opt/discord-mod-bot
 # running as its own account. Nothing on the host changes besides the container
 # and the downloaded Debian template.
 set -Eeuo pipefail
@@ -54,12 +54,12 @@ STORAGE="${STORAGE:-$(first_storage rootdir | grep -m1 -E '^local-(lvm|zfs)$' ||
 [ -n "$STORAGE" ] || fail "No storage that can hold containers was found." "In Datacenter → Storage, allow 'Container' content on a storage."
 TEMPLATE_STORAGE="${TEMPLATE_STORAGE:-$(first_storage vztmpl | grep -m1 -x local || first_storage vztmpl | head -n1 || true)}"
 [ -n "$TEMPLATE_STORAGE" ] || fail "No storage that can hold container templates was found." "In Datacenter → Storage, allow 'Container template' content on a storage (usually 'local')."
-DISK="${DISK:-4}"
+DISK="${DISK:-6}"
 MEMORY="${MEMORY:-1024}" # room for installing and updating; the bot itself uses ~100 MB
 CORES="${CORES:-1}"
 BRIDGE="${BRIDGE:-vmbr0}"
 IP="${IP:-dhcp}"
-MUSIC="${MUSIC:-no}"
+MUSIC="${MUSIC:-yes}"
 DASHBOARD="${DASHBOARD:-no}"
 
 [[ "$CTID" =~ ^[0-9]+$ ]] || fail "CTID must be a number."

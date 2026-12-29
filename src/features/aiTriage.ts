@@ -258,12 +258,10 @@ export async function handleTriageButton(i: ButtonInteraction<'cached'>): Promis
         .then(() => true)
         .catch(() => false)
     : false;
-  embed
-    .setColor(0x95a5a6)
-    .setFooter({
-      text: deleted
-        ? `Deleted by ${i.user.tag}`
-        : `${i.user.tag} pressed delete, but the message was already gone or couldn't be deleted`,
-    });
+  embed.setColor(0x95a5a6).setFooter({
+    text: deleted
+      ? `Deleted by ${i.user.tag}`
+      : `${i.user.tag} pressed delete, but the message was already gone or couldn't be deleted`,
+  });
   await i.update({ embeds: [embed], components: [] });
 }

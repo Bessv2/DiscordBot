@@ -36,13 +36,13 @@ Everything else uses defaults that suit most setups:
 | Memory | 1024 MB | `MEMORY=2048` (1 GB is for installing and updating; the bot itself uses far less) |
 | CPU cores | 1 | `CORES=2` |
 | Network | DHCP on `vmbr0` | `IP=192.168.1.50/24 GATEWAY=192.168.1.1`, `BRIDGE=vmbr1` |
-| Music player | off | `MUSIC=yes` installs ffmpeg and yt-dlp for `/music` ([read this first](../README.md#music-and-watch-parties)) |
+| Music player | on | ffmpeg and yt-dlp for `/play` ([read this](../README.md#music)); `MUSIC=no` leaves them out |
 | Web dashboard on your network | off | `DASHBOARD=lan` makes it reachable at `http://<container IP>:3000` (see [Web dashboard](#web-dashboard)) |
 
 For example, a bigger disk with music on:
 
 ```bash
-DISK=8 MUSIC=yes bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxmox/create-lxc.sh)"
+DISK=8 MUSIC=no bash -c "$(curl -fsSL https://raw.githubusercontent.com/Bessv2/DiscordBot/main/deploy/proxmox/create-lxc.sh)"
 ```
 
 Music and the dashboard can also be turned on later; see [Updating](#updating).
@@ -75,7 +75,7 @@ From the host's Shell:
 pct exec 120 -- bash /opt/discord-mod-bot/deploy/install-linux.sh
 ```
 
-It backs up the database (to `data/backups/`), downloads the new version, rebuilds, upgrades the database and restarts the bot. Your `.env` and data are kept. Add `MUSIC=yes` and/or `DASHBOARD=lan` after `env` to turn those on while updating: `pct exec 120 -- env MUSIC=yes bash /opt/discord-mod-bot/deploy/install-linux.sh`. For an extra safety net, take a snapshot first (on storage that supports them, like `local-lvm` or ZFS); if the update goes wrong, roll back to it in the container's **Snapshots** tab:
+It backs up the database (to `data/backups/`), downloads the new version, rebuilds, upgrades the database and restarts the bot. Your `.env` and data are kept. Add `MUSIC=no` and/or `DASHBOARD=lan` after `env` to change those while updating: `pct exec 120 -- env DASHBOARD=lan bash /opt/discord-mod-bot/deploy/install-linux.sh`. For an extra safety net, take a snapshot first (on storage that supports them, like `local-lvm` or ZFS); if the update goes wrong, roll back to it in the container's **Snapshots** tab:
 
 ```bash
 pct snapshot 120 before-update
@@ -117,7 +117,7 @@ git clone https://github.com/Bessv2/DiscordBot.git /opt/discord-mod-bot
 bash /opt/discord-mod-bot/deploy/install-linux.sh
 ```
 
-It asks for the token, then sets up the `discordbot` account, Node.js, the build and the service. Add `MUSIC=yes` and/or `DASHBOARD=lan` in front of `bash` for those options. Running it again later updates the bot.
+It asks for the token, then sets up the `discordbot` account, Node.js, the build and the service. Add `MUSIC=no` and/or `DASHBOARD=lan` in front of `bash` for those options. Running it again later updates the bot.
 
 **Prefer to read the script before running it?** Download it first, read it, then run it:
 

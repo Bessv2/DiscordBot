@@ -10,7 +10,7 @@ import { findBannedWord } from './wordFilter';
 import { isMentionSpam } from './mentionSpam';
 import { nativeCovered } from './native';
 
-/** Returns true if the message was flagged (and deleted), so callers can skip XP/prefix handling for it. */
+/** Returns true if the message was flagged (and deleted), so callers can skip XP and the rest for it. */
 export async function runAutomod(message: Message<true>): Promise<boolean> {
   const guildConfig = await prisma.guildConfig.findUnique({ where: { id: message.guild.id } });
   if (!guildConfig?.automodEnabled) return false;
@@ -27,7 +27,12 @@ export async function runAutomod(message: Message<true>): Promise<boolean> {
   const spamKey = `${message.guild.id}:${message.author.id}`;
   if (
     !override?.exemptSpam &&
-    recordMessageAndCheckSpam(spamKey, Date.now(), guildConfig.spamMessageLimit, guildConfig.spamIntervalMs)
+    recordMessageAndCheckSpam(
+      spamKey,
+      Date.now(),
+      guildConfig.spamMessageLimit,
+      guildConfig.spamIntervalMs,
+    )
   ) {
     await flagMessage(message, guildConfig, 'spam', 'Sending messages too quickly.');
     return true;
@@ -42,12 +47,26 @@ export async function runAutomod(message: Message<true>): Promise<boolean> {
   const native = nativeCovered(guildConfig);
 
   const mentionCount = message.mentions.users.size + message.mentions.roles.size;
-  if (!native.has('mentions') && !override?.exemptMentionSpam && isMentionSpam(mentionCount, guildConfig.mentionSpamLimit)) {
-    await flagMessage(message, guildConfig, 'mention-spam', `Mentioned ${mentionCount} users/roles in one message.`);
+  if (
+    !native.has('mentions') &&
+    !override?.exemptMentionSpam &&
+    isMentionSpam(mentionCount, guildConfig.mentionSpamLimit)
+  ) {
+    await flagMessage(
+      message,
+      guildConfig,
+      'mention-spam',
+      `Mentioned ${mentionCount} users/roles in one message.`,
+    );
     return true;
   }
 
-  if (guildConfig.inviteFilterOn && !native.has('invite') && !override?.exemptInvite && containsInviteLink(message.content)) {
+  if (
+    guildConfig.inviteFilterOn &&
+    !native.has('invite') &&
+    !override?.exemptInvite &&
+    containsInviteLink(message.content)
+  ) {
     await flagMessage(message, guildConfig, 'invite-link', 'Posted a Discord invite link.');
     return true;
   }

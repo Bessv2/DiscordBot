@@ -64,16 +64,18 @@ Then try:
 - `/warn`, `/kick`, `/ban`, `/timeout` on a throwaway/alt account, and check the mod-log channel gets an embed for each
 - `/cases @user` to see the case history you just built up
 - `/userinfo`, `/serverinfo`
-- `/remind time:1m message:test` and wait a minute
-- `/poll question:"pizza or tacos?" options:"pizza, tacos"`
+- `/setup` → **Mod-log** → **Warn punishments…**: timeout at 2 warns, then warn an alt twice and check it's timed out with its own case
+- `/rolemenu title:Test role1:@SomeRole`, click the button from an alt (gets the role), click again (loses it)
+- `/embed`, fill in the form, then `/embed edit:<message link>` to change it
+- Join a voice channel and `/play song:never gonna give you up`, then a Spotify playlist link; try the buttons, `/queue`, `/music loop`, `/music volume`
 - `/config view` to see current settings, and `/config modlog`, `/config automod`, `/config permissions` to change them without re-running `/setup`
 - If `ENABLE_DASHBOARD=true` (and `DASHBOARD_PORT=3000` with Docker): run `/dashboard`, open the link on the computer running the bot, switch a feature off there, and check its command now says it's off in Discord. Run `/dashboard` as a member without Manage Server and check it refuses.
-- `/addons add type:Steam game news channel:#test target:730`, then `/addons list` (it should say ✅ working). `/addons add type:Epic free games channel:#test` posts what's free right now.
+- `/addons add type:RSS / Atom feed channel:#test target:https://store.steampowered.com/feeds/news/app/730`, then `/addons list` (it should say ✅ working).
 - `/setup` → Auto-mod → **Use Discord's AutoMod** (give the bot's role Manage Server first), then check Server Settings → AutoMod shows rules named "Bot: ...".
 - `/exportcases` and open the file in a spreadsheet.
 - With two test servers: `/bannetwork create` in one, `/bannetwork join` in the other, then ban an alt in the first and check the second's mod-log.
 - If `AI_TRIAGE_API_KEY` is set: `/setup` → AI triage → turn it on, then post something rude from an alt account and check the review channel.
-- - If `ENABLE_MESSAGE_CONTENT=true`: post a `discord.gg/...` link or spam a bunch of messages quickly and see auto-mod catch it
+- If `ENABLE_MESSAGE_CONTENT=true`: post a `discord.gg/...` link or spam a bunch of messages quickly and see auto-mod catch it
 
 ## What to report back
 

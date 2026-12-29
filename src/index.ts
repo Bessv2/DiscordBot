@@ -6,7 +6,7 @@ import { runStartupHealthCheck } from './lib/healthcheck';
 import { prisma } from './lib/db';
 import { logger } from './lib/logger';
 import { checkMusicTools } from './music/check';
-import { stopAllMusic } from './commands/fun/music';
+import { stopAllMusic } from './music/control';
 import { loadPlugins, pluginsReady } from './plugins/loader';
 
 async function main() {
@@ -42,7 +42,6 @@ function handleLoginError(err: Error): void {
     const wanted = [
       config.ENABLE_MESSAGE_CONTENT && '"Message Content Intent" (ENABLE_MESSAGE_CONTENT)',
       config.ENABLE_GUILD_MEMBERS && '"Server Members Intent" (ENABLE_GUILD_MEMBERS)',
-      config.ENABLE_PRESENCE && '"Presence Intent" (ENABLE_PRESENCE)',
     ].filter(Boolean);
     logger.error(
       `Discord rejected the connection: ${message}`,

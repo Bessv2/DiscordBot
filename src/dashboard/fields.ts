@@ -187,23 +187,6 @@ export const PAGES: FeaturePage[] = [
     ],
   },
   {
-    id: 'prefix',
-    title: 'Legacy ! commands',
-    emoji: '❗',
-    why: 'Old-style !warn, !kick, !ban and !cases (the host also has to allow them).',
-    moduleId: 'prefix',
-    fields: [
-      {
-        kind: 'text',
-        key: 'prefix',
-        label: 'Prefix',
-        maxLength: 3,
-        pattern: /^\S{1,3}$/,
-        patternHelp: '1-3 characters, no spaces',
-      },
-    ],
-  },
-  {
     id: 'welcome',
     title: 'Welcome & goodbye',
     emoji: '👋',
@@ -249,31 +232,6 @@ export const PAGES: FeaturePage[] = [
         min: 0,
         max: 3600,
         unit: 'seconds',
-      },
-    ],
-  },
-  {
-    id: 'economy',
-    title: 'Economy',
-    emoji: '💰',
-    why: 'Play-money credits, a daily bonus, slots and a leaderboard.',
-    moduleId: 'economy',
-    fields: [
-      {
-        kind: 'number',
-        key: 'economyDailyAmount',
-        label: 'Daily bonus',
-        min: 0,
-        max: 1_000_000,
-        unit: 'credits',
-      },
-      {
-        kind: 'number',
-        key: 'economyStartingBalance',
-        label: 'Starting balance',
-        min: 0,
-        max: 1_000_000,
-        unit: 'credits',
       },
     ],
   },
@@ -371,9 +329,9 @@ export const PAGES: FeaturePage[] = [
   },
   {
     id: 'music',
-    title: 'Music & watch parties',
+    title: 'Music',
     emoji: '🎵',
-    why: '/jam watch parties and the /music player (if the host enabled it).',
+    why: 'The bot plays YouTube, Spotify, SoundCloud and Deezer in voice: /play, /queue, /skip.',
     moduleId: 'music',
     fields: [{ kind: 'role', key: 'musicDjRoleId', label: 'DJ role (optional)' }],
   },
@@ -383,7 +341,14 @@ export const PAGES: FeaturePage[] = [
     emoji: '🔎',
     why: "An AI sends messages that look harmful to a review channel with Delete and Looks fine buttons. It never acts by itself. Message text goes to Anthropic's API using the bot host's key.",
     moduleId: 'aitriage',
-    fields: [{ kind: 'channel', key: 'aiTriageChannelId', label: 'Review channel (empty = the mod-log)', channelKind: 'text' }],
+    fields: [
+      {
+        kind: 'channel',
+        key: 'aiTriageChannelId',
+        label: 'Review channel (empty = the mod-log)',
+        channelKind: 'text',
+      },
+    ],
   },
 ];
 

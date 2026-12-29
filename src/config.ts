@@ -31,11 +31,6 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
-  ENABLE_PREFIX_COMMANDS: z
-    .string()
-    .optional()
-    .transform((v) => v === 'true'),
-  PREFIX: z.string().min(1).default('!'),
 
   // Privileged — gates guildMemberAdd/Remove (welcome/goodbye) since they
   // don't fire reliably without it. See src/discord/client.ts.
@@ -43,20 +38,16 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
-  // Privileged — gates presenceUpdate (voice-channel activity roles).
-  ENABLE_PRESENCE: z
-    .string()
-    .optional()
-    .transform((v) => v === 'true'),
 
-  // Opt-in heavy module: the bot joins voice and plays YouTube audio. Needs
-  // ffmpeg + yt-dlp, which only the music image ships (see README → Music).
-  // Off by default: it costs ~100-200MB RAM while playing, and streaming
-  // YouTube through a bot is against YouTube's Terms of Service.
+  // Music: the bot joins voice and plays audio. Needs ffmpeg + yt-dlp, which
+  // the Docker image includes. On unless set to false: it costs nothing until
+  // someone uses /play (the voice code isn't even loaded before that), and
+  // each server can switch it off in /setup. Streaming YouTube through a bot
+  // is against YouTube's Terms of Service; that's the host's call.
   ENABLE_MUSIC: z
     .string()
     .optional()
-    .transform((v) => v === 'true'),
+    .transform((v) => v?.trim().toLowerCase() !== 'false'),
 
   // Opt-in web dashboard, served by the bot itself (no extra container).
   // Admins sign in with a one-time link from /dashboard, so there are no
@@ -115,8 +106,6 @@ const envSchema = z.object({
   TWITCH_CLIENT_ID: z.string().optional(),
   TWITCH_CLIENT_SECRET: z.string().optional(),
   YOUTUBE_API_KEY: z.string().optional(),
-  STEAM_API_KEY: z.string().optional(),
-  RIOT_API_KEY: z.string().optional(),
 
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
@@ -127,7 +116,9 @@ export type AppConfig = z.infer<typeof envSchema>;
 function loadConfig(): AppConfig {
   const parsed = envSchema.safeParse(process.env);
   if (!parsed.success) {
-    const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
     console.error(
       `[startup] Invalid or missing configuration in .env:\n${issues}\n\n` +
         `Fix: copy .env.example to .env if you haven't, and fill in the required values.`,

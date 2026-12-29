@@ -4,9 +4,11 @@ import { checkModerationHierarchy } from './moderationGuard';
 import { createCase } from './caseManager';
 import { postModLog } from './modlog';
 import { buildAppealButtonRow } from './appealActions';
+import { logger } from './logger';
+import { escalationFor, formatMinutes, parseEscalation } from './warnEscalation';
 
 // Core moderation actions, kept independent of *how* they were invoked
-// (slash command vs. opt-in legacy prefix command) so there is exactly one
+// (slash commands, buttons, warn escalation) so there is exactly one
 // implementation of "what a ban does" to reason about and test.
 export interface ActionResult {
   ok: boolean;
@@ -56,13 +58,70 @@ export async function warnMember(
     .then(() => true)
     .catch(() => false);
 
-  await postModLog(guild, { type: 'warn', caseNumber: record.caseNumber, target: target.user, moderator, reason });
+  await postModLog(guild, {
+    type: 'warn',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+  });
+
+  const escalated = await escalateWarns(guild, target, botMember).catch((err) => {
+    logger.warn(`Warn escalation failed in guild ${guild.id}: ${(err as Error).message}`);
+    return null;
+  });
 
   return {
     ok: true,
-    message: `Warned ${target.user.tag} (case #${record.caseNumber})${dmOk ? '' : ' — could not DM them.'}`,
+    message: `Warned ${target.user.tag} (case #${record.caseNumber})${dmOk ? '' : ' — could not DM them.'}${escalated ? `\n${escalated}` : ''}`,
     caseNumber: record.caseNumber,
   };
+}
+
+/**
+ * After a warn: if the member's warn count just reached one of the
+ * server's steps (/setup → Mod-log → Warn punishments), the bot itself
+ * applies it, with its own case and mod-log entry. Returns a line for the
+ * moderator, or null when nothing happened.
+ */
+async function escalateWarns(
+  guild: Guild,
+  target: GuildMember,
+  bot: GuildMember,
+): Promise<string | null> {
+  const cfg = await prisma.guildConfig.findUnique({
+    where: { id: guild.id },
+    select: { warnEscalation: true },
+  });
+  const steps = parseEscalation(cfg?.warnEscalation);
+  const since = steps.windowDays ? new Date(Date.now() - steps.windowDays * 86_400_000) : undefined;
+  const warns = await prisma.case.count({
+    where: {
+      guildId: guild.id,
+      targetId: target.id,
+      type: 'warn',
+      ...(since ? { createdAt: { gte: since } } : {}),
+    },
+  });
+  const action = escalationFor(warns, steps);
+  if (!action) return null;
+  const reason = `Automatic: reached ${warns} warns${steps.windowDays ? ` in ${steps.windowDays} days` : ''}`;
+  const me = guild.client.user;
+  const result =
+    action.kind === 'timeout'
+      ? await timeoutMember(guild, bot, target, me, reason, action.minutes * 60_000)
+      : action.kind === 'kick'
+        ? await kickMember(guild, bot, target, me, reason)
+        : await banMember(guild, bot, target.user, me, reason, 0);
+  const what =
+    action.kind === 'timeout'
+      ? `timed out for ${formatMinutes(action.minutes)}`
+      : action.kind === 'kick'
+        ? 'kicked'
+        : 'banned';
+  return result.ok
+    ? `⚖️ That's ${warns} warns, so they were automatically ${what} (case #${result.caseNumber}).`
+    : `⚖️ That's ${warns} warns, which should ${action.kind === 'timeout' ? 'time them out' : action.kind} them, but: ${result.message}`;
 }
 
 export async function kickMember(
@@ -103,9 +162,19 @@ export async function kickMember(
     return { ok: false, message: `Discord rejected the kick: ${(err as Error).message}` };
   }
 
-  await postModLog(guild, { type: 'kick', caseNumber: record.caseNumber, target: target.user, moderator, reason });
+  await postModLog(guild, {
+    type: 'kick',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+  });
 
-  return { ok: true, message: `Kicked ${target.user.tag} (case #${record.caseNumber})`, caseNumber: record.caseNumber };
+  return {
+    ok: true,
+    message: `Kicked ${target.user.tag} (case #${record.caseNumber})`,
+    caseNumber: record.caseNumber,
+  };
 }
 
 export async function banMember(
@@ -153,9 +222,19 @@ export async function banMember(
     return { ok: false, message: `Discord rejected the ban: ${(err as Error).message}` };
   }
 
-  await postModLog(guild, { type: 'ban', caseNumber: record.caseNumber, target: targetUser, moderator, reason });
+  await postModLog(guild, {
+    type: 'ban',
+    caseNumber: record.caseNumber,
+    target: targetUser,
+    moderator,
+    reason,
+  });
 
-  return { ok: true, message: `Banned ${targetUser.tag} (case #${record.caseNumber})`, caseNumber: record.caseNumber };
+  return {
+    ok: true,
+    message: `Banned ${targetUser.tag} (case #${record.caseNumber})`,
+    caseNumber: record.caseNumber,
+  };
 }
 
 export async function timeoutMember(
@@ -198,7 +277,14 @@ export async function timeoutMember(
     })
     .catch(() => null);
 
-  await postModLog(guild, { type: 'timeout', caseNumber: record.caseNumber, target: target.user, moderator, reason, durationMs });
+  await postModLog(guild, {
+    type: 'timeout',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+    durationMs,
+  });
 
   return {
     ok: true,

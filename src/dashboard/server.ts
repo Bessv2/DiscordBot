@@ -1,3 +1,4 @@
+import { musicAvailable } from '../music/check';
 // The opt-in web dashboard (ENABLE_DASHBOARD=true): the same settings as
 // /setup, in a browser. It runs inside the bot process, so it shares the
 // bot's database and Discord connection and costs a few MB when idle.
@@ -323,13 +324,13 @@ export function createApp(client: Client): express.Express {
           'Edits and the text of deleted messages need Message Content (ENABLE_MESSAGE_CONTENT).',
         );
     }
-    if (pageId === 'prefix' && (!config.ENABLE_PREFIX_COMMANDS || !mc))
-      notes.push('Needs ENABLE_PREFIX_COMMANDS=true and Message Content (ENABLE_MESSAGE_CONTENT).');
     if (pageId === 'aitriage' && (!config.AI_TRIAGE_API_KEY || !config.ENABLE_MESSAGE_CONTENT))
       notes.push('Needs AI_TRIAGE_API_KEY and Message Content (ENABLE_MESSAGE_CONTENT).');
-    if (pageId === 'music' && !config.ENABLE_MUSIC)
+    if (pageId === 'music' && !musicAvailable())
       notes.push(
-        '/jam works now; the /music player also needs ENABLE_MUSIC=true and the music image.',
+        config.ENABLE_MUSIC
+          ? "Music tools (ffmpeg, yt-dlp) aren't installed for this bot; the host can pull the latest Docker image."
+          : 'The bot host turned music off (ENABLE_MUSIC=false).',
       );
     return notes;
   }
@@ -465,20 +466,6 @@ export function createApp(client: Client): express.Express {
         'Live alerts for YouTube channels (/streamwatch). New uploads work without a key: add the channel as an RSS add-on.',
       env: 'YOUTUBE_API_KEY',
       getKey: 'Free at console.cloud.google.com (YouTube Data API v3).',
-    },
-    {
-      name: 'Steam',
-      configured: Boolean(config.STEAM_API_KEY),
-      powers: 'Player profiles and stats (/gamestats steam). Steam game news works without a key.',
-      env: 'STEAM_API_KEY',
-      getKey: 'Free at steamcommunity.com/dev/apikey.',
-    },
-    {
-      name: 'Riot Games',
-      configured: Boolean(config.RIOT_API_KEY),
-      powers: 'League of Legends lookups (/gamestats lol).',
-      env: 'RIOT_API_KEY',
-      getKey: 'At developer.riotgames.com.',
     },
   ];
 

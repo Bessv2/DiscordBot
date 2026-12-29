@@ -16,21 +16,31 @@ export const tagCommand: Command = {
         .setName('create')
         .setDescription('Create a new tag')
         .addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true))
-        .addStringOption((o) => o.setName('content').setDescription('What it replies with').setRequired(true)),
+        .addStringOption((o) =>
+          o.setName('content').setDescription('What it replies with').setRequired(true),
+        ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('edit')
         .setDescription('Edit a tag you created')
         .addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true))
-        .addStringOption((o) => o.setName('content').setDescription('New content').setRequired(true)),
+        .addStringOption((o) =>
+          o.setName('content').setDescription('New content').setRequired(true),
+        ),
     )
     .addSubcommand((sc) =>
-      sc.setName('delete').setDescription('Delete a tag').addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true)),
+      sc
+        .setName('delete')
+        .setDescription('Delete a tag')
+        .addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true)),
     )
     .addSubcommand((sc) => sc.setName('list').setDescription('List all tags in this server'))
     .addSubcommand((sc) =>
-      sc.setName('show').setDescription('Show a tag').addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true)),
+      sc
+        .setName('show')
+        .setDescription('Show a tag')
+        .addStringOption((o) => o.setName('name').setDescription('Tag name').setRequired(true)),
     )
     .setDMPermission(false),
   scope: 'utility',
@@ -43,7 +53,10 @@ export const tagCommand: Command = {
     if (sub === 'list') {
       const tags = await prisma.tag.findMany({ where: { guildId }, orderBy: { name: 'asc' } });
       if (tags.length === 0) {
-        await interaction.reply({ content: 'No tags yet — create one with `/tag create`.', ephemeral: true });
+        await interaction.reply({
+          content: 'No tags yet — create one with `/tag create`.',
+          ephemeral: true,
+        });
         return;
       }
       await interaction.reply({ content: `Tags: ${tags.map((t) => `\`${t.name}\``).join(', ')}` });
@@ -66,7 +79,10 @@ export const tagCommand: Command = {
       const content = interaction.options.getString('content', true);
       const existing = await prisma.tag.findUnique({ where: { guildId_name: { guildId, name } } });
       if (existing) {
-        await interaction.reply({ content: `A tag named \`${name}\` already exists.`, ephemeral: true });
+        await interaction.reply({
+          content: `A tag named \`${name}\` already exists.`,
+          ephemeral: true,
+        });
         return;
       }
       await getOrCreateGuildConfig(guildId);
@@ -85,9 +101,16 @@ export const tagCommand: Command = {
 
     const isCreator = tag.createdBy === interaction.user.id;
     if (!isCreator) {
-      const isMod = await memberHasPermission(interaction.member, 'moderation', PermissionFlagsBits.ManageMessages);
+      const isMod = await memberHasPermission(
+        interaction.member,
+        'moderation',
+        PermissionFlagsBits.ManageMessages,
+      );
       if (!isMod) {
-        await interaction.reply({ content: `Only the creator of \`${name}\` (or a moderator) can do that.`, ephemeral: true });
+        await interaction.reply({
+          content: `Only the creator of \`${name}\` (or a moderator) can do that.`,
+          ephemeral: true,
+        });
         return;
       }
     }

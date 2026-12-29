@@ -5,7 +5,9 @@ import { banMember } from '../../lib/moderationActions';
 export const banCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('ban')
-    .setDescription('Ban a user (even if not currently in the server) and log it to their case history.')
+    .setDescription(
+      'Ban a user (even if not currently in the server) and log it to their case history.',
+    )
     .addUserOption((o) => o.setName('user').setDescription('The user to ban').setRequired(true))
     .addStringOption((o) =>
       o.setName('reason').setDescription('Why are you banning them?').setRequired(false),

@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_POSTS_PER_CHECK,
-  parseEpicFree,
   parseFeed,
   parseHookBody,
-  parseServerTarget,
   parseState,
   pickNew,
   plain,
-  steamNewsUrl,
 } from '../src/addons/parse';
 import { checkUrl, isPrivateAddress } from '../src/addons/safeFetch';
 import { normalizeTarget } from '../src/addons/runner';
@@ -57,12 +54,6 @@ describe('feeds', () => {
   it('shortens long summaries', () => {
     expect(plain('x'.repeat(500), 50)).toHaveLength(50);
   });
-
-  it('builds the Steam news feed address', () => {
-    expect(steamNewsUrl('730')).toBe(
-      'https://store.steampowered.com/feeds/news/app/730/?l=english',
-    );
-  });
 });
 
 describe('what counts as new', () => {
@@ -77,103 +68,15 @@ describe('what counts as new', () => {
   });
   it('reads stored state safely', () => {
     expect(parseState('garbage')).toEqual({ seen: [] });
-    expect(parseState('{"seen":["a",1],"online":true,"fails":2}')).toMatchObject({
-      seen: ['a'],
-      online: true,
-      fails: 2,
-    });
-  });
-});
-
-describe('Epic free games', () => {
-  const now = new Date('2026-11-02T12:00:00Z');
-  const json = {
-    data: {
-      Catalog: {
-        searchStore: {
-          elements: [
-            {
-              id: 'g1',
-              title: 'Free Game',
-              productSlug: 'free-game',
-              description: 'Fun',
-              keyImages: [{ type: 'OfferImageWide', url: 'https://cdn.epic/x.jpg' }],
-              promotions: {
-                promotionalOffers: [
-                  {
-                    promotionalOffers: [
-                      {
-                        startDate: '2026-10-30T15:00:00Z',
-                        endDate: '2026-11-06T15:00:00Z',
-                        discountSetting: { discountPercentage: 0 },
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-            {
-              id: 'g2',
-              title: 'Only discounted',
-              promotions: {
-                promotionalOffers: [
-                  {
-                    promotionalOffers: [
-                      {
-                        startDate: '2026-10-30T15:00:00Z',
-                        endDate: '2026-11-06T15:00:00Z',
-                        discountSetting: { discountPercentage: 50 },
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-            {
-              id: 'g3',
-              title: 'Coming soon',
-              promotions: { promotionalOffers: [], upcomingPromotionalOffers: [{}] },
-            },
-          ],
-        },
-      },
-    },
-  };
-  it('finds the games that are 100% off right now', () => {
-    const games = parseEpicFree(json, now);
-    expect(games).toHaveLength(1);
-    expect(games[0]).toMatchObject({
-      id: 'g1:2026-10-30T15:00:00Z',
-      title: 'Free Game',
-      url: 'https://store.epicgames.com/p/free-game',
-      image: 'https://cdn.epic/x.jpg',
-    });
-  });
-  it('rejects an unexpected shape', () => {
-    expect(() => parseEpicFree({})).toThrow();
+    expect(parseState('{"seen":["a",1],"online":true}')).toEqual({ seen: ['a'] });
   });
 });
 
 describe('targets', () => {
-  it('parses game|host|port', () => {
-    expect(parseServerTarget('Minecraft|play.example.com|25565')).toEqual({
-      game: 'minecraft',
-      host: 'play.example.com',
-      port: 25565,
-    });
-    expect(parseServerTarget('valheim|1.2.3.4')).toEqual({ game: 'valheim', host: '1.2.3.4' });
-    expect(parseServerTarget('minecraft|bad host')).toBeNull();
-    expect(parseServerTarget('minecraft|h|99999')).toBeNull();
-    expect(parseServerTarget('minecraft')).toBeNull();
-  });
   it('normalizes what admins type', () => {
-    expect(
-      normalizeTarget('steam_news', 'https://store.steampowered.com/app/730/Counter_Strike_2/'),
-    ).toEqual({ ok: true, target: '730' });
-    expect(normalizeTarget('steam_news', 'abc').ok).toBe(false);
     expect(normalizeTarget('rss', 'https://example.com/feed').ok).toBe(true);
     expect(normalizeTarget('rss', 'ftp://example.com/feed').ok).toBe(false);
-    expect(normalizeTarget('epic_free', 'ignored')).toEqual({ ok: true, target: '' });
+    expect(normalizeTarget('webhook', 'ignored')).toEqual({ ok: true, target: '' });
   });
 });
 

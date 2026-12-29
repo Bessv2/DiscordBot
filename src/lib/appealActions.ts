@@ -17,7 +17,10 @@ import { unmuteMember } from './muteActions';
 /** Appended to every moderation-action DM so the recipient has a direct path to contest it. */
 export function buildAppealButtonRow(caseId: number): ActionRowBuilder<ButtonBuilder> {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(`appeal_open:${caseId}`).setLabel('Appeal this').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`appeal_open:${caseId}`)
+      .setLabel('Appeal this')
+      .setStyle(ButtonStyle.Secondary),
   );
 }
 
@@ -48,13 +51,21 @@ export async function submitAppeal(
   const guildConfig = await getOrCreateGuildConfig(caseRecord.guildId);
   const channelId = guildConfig.appealChannelId ?? guildConfig.modLogChannelId;
   if (!channelId) {
-    return { ok: false, reply: 'This server has no appeal or mod-log channel configured — your appeal could not be delivered.' };
+    return {
+      ok: false,
+      reply:
+        'This server has no appeal or mod-log channel configured — your appeal could not be delivered.',
+    };
   }
 
   const guild = await client.guilds.fetch(caseRecord.guildId).catch(() => null);
   const channel = guild ? await guild.channels.fetch(channelId).catch(() => null) : null;
   if (!channel || !channel.isSendable()) {
-    return { ok: false, reply: "This server's appeal channel is no longer available — your appeal could not be delivered." };
+    return {
+      ok: false,
+      reply:
+        "This server's appeal channel is no longer available — your appeal could not be delivered.",
+    };
   }
 
   const appeal = await prisma.appeal.create({
@@ -72,8 +83,14 @@ export async function submitAppeal(
     .setTimestamp();
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(`appeal_accept:${appeal.id}`).setLabel('Accept').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`appeal_deny:${appeal.id}`).setLabel('Deny').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId(`appeal_accept:${appeal.id}`)
+      .setLabel('Accept')
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(`appeal_deny:${appeal.id}`)
+      .setLabel('Deny')
+      .setStyle(ButtonStyle.Danger),
   );
 
   await channel.send({ embeds: [embed], components: [row] });
@@ -86,9 +103,13 @@ export async function resolveAppeal(
   decision: 'accepted' | 'denied',
   staff: User,
 ): Promise<{ ok: boolean; reply: string }> {
-  const appeal = await prisma.appeal.findUnique({ where: { id: appealId }, include: { case: true } });
+  const appeal = await prisma.appeal.findUnique({
+    where: { id: appealId },
+    include: { case: true },
+  });
   if (!appeal) return { ok: false, reply: 'That appeal no longer exists.' };
-  if (appeal.status !== 'pending') return { ok: false, reply: `This appeal was already ${appeal.status}.` };
+  if (appeal.status !== 'pending')
+    return { ok: false, reply: `This appeal was already ${appeal.status}.` };
   if (appeal.userId === staff.id) return { ok: false, reply: "You can't resolve your own appeal." };
 
   await prisma.appeal.update({
@@ -99,7 +120,9 @@ export async function resolveAppeal(
   const guild = await client.guilds.fetch(appeal.guildId).catch(() => null);
   if (guild && decision === 'accepted') {
     await reverseAction(guild, appeal.case.type, appeal.userId, staff).catch((err) => {
-      logger.warn(`Could not reverse action for accepted appeal ${appealId}: ${(err as Error).message}`);
+      logger.warn(
+        `Could not reverse action for accepted appeal ${appealId}: ${(err as Error).message}`,
+      );
     });
   }
 
@@ -115,7 +138,12 @@ export async function resolveAppeal(
   return { ok: true, reply: `Appeal ${decision}.` };
 }
 
-async function reverseAction(guild: Guild, type: string, userId: string, staff: User): Promise<void> {
+async function reverseAction(
+  guild: Guild,
+  type: string,
+  userId: string,
+  staff: User,
+): Promise<void> {
   if (type === 'ban') {
     await guild.members.unban(userId, 'Appeal accepted').catch(() => undefined);
     return;

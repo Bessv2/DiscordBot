@@ -74,7 +74,8 @@ describe('sweepSpamLog', () => {
     // same 5s window makes 5, which trips the limit. Had the sweep wrongly
     // dropped them, this would only be 4.
     let flagged = false;
-    for (let i = 0; i < 4; i++) flagged = recordMessageAndCheckSpam('sweep-test:active', now, 5, 5000);
+    for (let i = 0; i < 4; i++)
+      flagged = recordMessageAndCheckSpam('sweep-test:active', now, 5, 5000);
     expect(flagged).toBe(true);
   });
 });

@@ -6,8 +6,10 @@ import { levelForXp, xpToNextLevel, totalXpForLevel } from '../../lib/xp';
 export const rankCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('rank')
-    .setDescription('Show your (or someone else\'s) level and XP.')
-    .addUserOption((o) => o.setName('user').setDescription('Defaults to yourself').setRequired(false))
+    .setDescription("Show your (or someone else's) level and XP.")
+    .addUserOption((o) =>
+      o.setName('user').setDescription('Defaults to yourself').setRequired(false),
+    )
     .setDMPermission(false),
   scope: 'utility',
   nativePermission: null,
@@ -26,7 +28,11 @@ export const rankCommand: Command = {
       .addFields(
         { name: 'Level', value: `${level}`, inline: true },
         { name: 'XP', value: `${xp}`, inline: true },
-        { name: 'Next level', value: `${xpToNextLevel(xp)} XP to go (at ${totalXpForLevel(level + 1)})`, inline: true },
+        {
+          name: 'Next level',
+          value: `${xpToNextLevel(xp)} XP to go (at ${totalXpForLevel(level + 1)})`,
+          inline: true,
+        },
       );
 
     await interaction.reply({ embeds: [embed] });

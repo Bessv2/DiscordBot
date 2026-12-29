@@ -17,7 +17,10 @@ export async function handleMessageXp(message: Message<true>): Promise<void> {
   });
 
   const now = new Date();
-  if (existing?.lastMessageAt && now.getTime() - existing.lastMessageAt.getTime() < guildConfig.xpCooldownSec * 1000) {
+  if (
+    existing?.lastMessageAt &&
+    now.getTime() - existing.lastMessageAt.getTime() < guildConfig.xpCooldownSec * 1000
+  ) {
     return;
   }
 
@@ -30,19 +33,29 @@ export async function handleMessageXp(message: Message<true>): Promise<void> {
 
   await prisma.userXp.upsert({
     where: { guildId_userId: { guildId: message.guild.id, userId: message.author.id } },
-    create: { guildId: message.guild.id, userId: message.author.id, xp: newXp, level: newLevel, lastMessageAt: now },
+    create: {
+      guildId: message.guild.id,
+      userId: message.author.id,
+      xp: newXp,
+      level: newLevel,
+      lastMessageAt: now,
+    },
     update: { xp: newXp, level: newLevel, lastMessageAt: now },
   });
 
   if (newLevel > oldLevel) {
-    await message.channel.send(`🎉 ${message.author} leveled up to **level ${newLevel}**!`).catch(() => undefined);
+    await message.channel
+      .send(`🎉 ${message.author} leveled up to **level ${newLevel}**!`)
+      .catch(() => undefined);
 
     const reward = await prisma.levelRoleReward.findUnique({
       where: { guildId_level: { guildId: message.guild.id, level: newLevel } },
     });
     if (reward) {
       await message.member.roles.add(reward.roleId).catch((err) => {
-        logger.warn(`Could not add level-reward role ${reward.roleId} to ${message.author.id}: ${(err as Error).message}`);
+        logger.warn(
+          `Could not add level-reward role ${reward.roleId} to ${message.author.id}: ${(err as Error).message}`,
+        );
       });
     }
   }

@@ -3,12 +3,12 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #
-# ENABLE_MUSIC=true in .env also builds in the music tools.
+# ENABLE_MUSIC=false in .env builds a smaller image without the music tools.
 services:
   bot:
     image: discord-mod-bot:local
     build:
       context: .
       args:
-        MUSIC: ${ENABLE_MUSIC:-false}
+        MUSIC: ${ENABLE_MUSIC:-true}
     labels: !reset []

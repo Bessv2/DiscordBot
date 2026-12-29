@@ -77,17 +77,21 @@ describe('evaluateRoleAssignable', () => {
     expect(evaluateRoleAssignable(base).allowed).toBe(true);
   });
 
-  it('blocks a role at or above the invoker\'s highest role (self-escalation)', () => {
+  it("blocks a role at or above the invoker's highest role (self-escalation)", () => {
     expect(evaluateRoleAssignable({ ...base, rolePosition: 10 }).allowed).toBe(false);
     expect(evaluateRoleAssignable({ ...base, rolePosition: 15 }).allowed).toBe(false);
   });
 
   it('lets the server owner map any role the bot can manage', () => {
-    expect(evaluateRoleAssignable({ ...base, rolePosition: 15, invokerIsOwner: true }).allowed).toBe(true);
+    expect(
+      evaluateRoleAssignable({ ...base, rolePosition: 15, invokerIsOwner: true }).allowed,
+    ).toBe(true);
   });
 
   it('blocks a role the bot itself cannot assign, even for the owner', () => {
-    expect(evaluateRoleAssignable({ ...base, rolePosition: 20, invokerIsOwner: true }).allowed).toBe(false);
+    expect(
+      evaluateRoleAssignable({ ...base, rolePosition: 20, invokerIsOwner: true }).allowed,
+    ).toBe(false);
   });
 
   it('blocks @everyone and integration-managed roles', () => {

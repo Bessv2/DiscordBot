@@ -3,7 +3,6 @@ import { Command } from '../commands/types';
 import { memberHasPermission } from '../lib/permissions';
 import { logger } from '../lib/logger';
 import { buildAppealModal, submitAppeal, resolveAppeal } from '../lib/appealActions';
-import { joinLfg, leaveLfg, closeLfg, buildLfgButtons, buildLfgEmbed } from '../lib/lfgActions';
 import { prisma } from '../lib/db';
 import { blockingModule } from '../lib/modules';
 import { TICKET_PANEL_BUTTON, closeTicket, openTicket } from '../features/tickets';
@@ -12,6 +11,8 @@ import { vote } from '../features/suggestions';
 import { VERIFY_BUTTON, verify } from '../features/joinRoles';
 import { handleNetworkBanButton } from '../features/banNetwork';
 import { handleTriageButton } from '../features/aiTriage';
+import { handleMusicButton } from '../music/control';
+import { handleRoleMenu } from '../features/roleMenus';
 
 // Buttons on messages the bot posted for a feature. Each handler checks its
 // own module switch, since buttons outlive the command that posted them.
@@ -21,7 +22,10 @@ const BUTTONS: {
 }[] = [
   { match: (id) => id === TICKET_PANEL_BUTTON, run: (i) => openTicket(i) },
   { match: (id) => id.startsWith('bannet_ban:'), run: (i) => handleNetworkBanButton(i) },
-  { match: (id) => id === 'triage_ok' || id.startsWith('triage_del:'), run: (i) => handleTriageButton(i) },
+  {
+    match: (id) => id === 'triage_ok' || id.startsWith('triage_del:'),
+    run: (i) => handleTriageButton(i),
+  },
   {
     match: (id) => id.startsWith('ticket_close:'),
     run: async (i) =>
@@ -39,6 +43,8 @@ const BUTTONS: {
     run: (i) => vote(i, Number(i.customId.split(':')[1]), i.customId.endsWith(':up')),
   },
   { match: (id) => id === VERIFY_BUTTON, run: (i) => verify(i) },
+  { match: (id) => id.startsWith('music:'), run: (i) => handleMusicButton(i) },
+  { match: (id) => id.startsWith('rolemenu:'), run: (i) => handleRoleMenu(i) },
 ];
 
 export async function interactionCreate(interaction: Interaction): Promise<void> {
@@ -49,10 +55,11 @@ export async function interactionCreate(interaction: Interaction): Promise<void>
     return;
   }
 
+  // Buttons left on old messages by features that were removed (LFG posts).
   if (interaction.isButton() && interaction.customId.startsWith('lfg_')) {
-    await handleLfgButton(interaction).catch((err) => {
-      logger.error(`LFG button handler threw: ${(err as Error).message}`);
-    });
+    await interaction
+      .reply({ content: 'This feature is no longer part of the bot.', ephemeral: true })
+      .catch(() => undefined);
     return;
   }
 
@@ -68,6 +75,21 @@ export async function interactionCreate(interaction: Interaction): Promise<void>
       });
       return;
     }
+  }
+
+  if (
+    interaction.isStringSelectMenu() &&
+    interaction.inCachedGuild() &&
+    interaction.customId.startsWith('rolemenu:')
+  ) {
+    await handleRoleMenu(interaction).catch(async (err) => {
+      logger.error(`Role menu threw: ${(err as Error).stack ?? err}`);
+      if (!interaction.replied && !interaction.deferred)
+        await interaction
+          .reply({ content: 'Something went wrong.', ephemeral: true })
+          .catch(() => undefined);
+    });
+    return;
   }
 
   if (interaction.isModalSubmit() && interaction.customId.startsWith('appeal_submit:')) {
@@ -166,45 +188,6 @@ async function handleAppealButton(interaction: ButtonInteraction): Promise<void>
     content: `Resolved: ${result.reply}`,
     embeds: interaction.message.embeds,
     components: [],
-  });
-}
-
-async function handleLfgButton(interaction: ButtonInteraction): Promise<void> {
-  const [action, idStr] = interaction.customId.split(':');
-  const postId = Number(idStr);
-
-  if (action === 'lfg_close') {
-    const post = await prisma.lfgPost.findUnique({ where: { id: postId } });
-    if (!post) {
-      await interaction.reply({ content: 'This group no longer exists.', ephemeral: true });
-      return;
-    }
-    if (interaction.user.id !== post.hostId) {
-      await interaction.reply({ content: 'Only the host can close this group.', ephemeral: true });
-      return;
-    }
-    await closeLfg(postId);
-    const updated = await prisma.lfgPost.findUniqueOrThrow({ where: { id: postId } });
-    await interaction.update({
-      embeds: [buildLfgEmbed(updated)],
-      components: [buildLfgButtons(postId, true)],
-    });
-    return;
-  }
-
-  const result =
-    action === 'lfg_join'
-      ? await joinLfg(postId, interaction.user.id)
-      : await leaveLfg(postId, interaction.user.id);
-  if (!result.ok) {
-    await interaction.reply({ content: result.message, ephemeral: true });
-    return;
-  }
-
-  const updated = await prisma.lfgPost.findUniqueOrThrow({ where: { id: postId } });
-  await interaction.update({
-    embeds: [buildLfgEmbed(updated)],
-    components: [buildLfgButtons(postId, updated.status !== 'open')],
   });
 }
 

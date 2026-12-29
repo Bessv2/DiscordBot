@@ -8,34 +8,26 @@ import { unmuteCommand } from './moderation/unmute';
 import { casesCommand } from './moderation/cases';
 import { userinfoCommand } from './utility/userinfo';
 import { serverinfoCommand } from './utility/serverinfo';
-import { remindCommand } from './utility/remind';
-import { pollCommand } from './utility/poll';
 import { setupCommand } from './setup/setup';
 import { configCommand } from './setup/config';
 import { lockdownCommand } from './setup/lockdown';
 import { xpCommand } from './setup/xp';
 import { tagCommand } from './fun/tag';
-import { rollCommand } from './fun/roll';
-import { coinflipCommand } from './fun/coinflip';
-import { eightballCommand } from './fun/eightball';
-import { quoteCommand } from './fun/quote';
 import { reactionroleCommand } from './fun/reactionrole';
 import { starboardCommand } from './fun/starboard';
 import { rankCommand } from './fun/rank';
 import { leaderboardCommand } from './fun/leaderboard';
-import { economyCommand } from './fun/economy';
-import { triviaCommand } from './fun/trivia';
 import { welcomeCommand } from './setup/welcome';
 import { birthdayCommand } from './fun/birthday';
-import { gameserverCommand } from './fun/gameserver';
-import { gamestatsCommand } from './fun/gamestats';
 import { streamwatchCommand } from './fun/streamwatch';
-import { activityroleCommand } from './fun/activityrole';
-import { lfgCommand } from './fun/lfg';
-import { tournamentCommand } from './fun/tournament';
-import { mapCommand } from './fun/map';
-import { jamCommand } from './fun/jam';
-import { musicCommand } from './fun/music';
+import { musicCommand } from './music/music';
+import { rolemenuCommand } from './community/rolemenu';
+import { embedCommand } from './community/embed';
+import { playCommand } from './music/play';
+import { skipCommand } from './music/skip';
+import { stopCommand } from './music/stop';
+import { queueCommand } from './music/queue';
+import { nowPlayingCommand } from './music/nowplaying';
 import { purgeCommand } from './moderation/purge';
 import { slowmodeCommand } from './moderation/slowmode';
 import { lockCommand, unlockCommand } from './moderation/lock';
@@ -66,34 +58,26 @@ export const commands: Command[] = [
   casesCommand,
   userinfoCommand,
   serverinfoCommand,
-  remindCommand,
-  pollCommand,
   setupCommand,
   configCommand,
   lockdownCommand,
   xpCommand,
   tagCommand,
-  rollCommand,
-  coinflipCommand,
-  eightballCommand,
-  quoteCommand,
   reactionroleCommand,
   starboardCommand,
   rankCommand,
   leaderboardCommand,
-  economyCommand,
-  triviaCommand,
   welcomeCommand,
   birthdayCommand,
-  gameserverCommand,
-  gamestatsCommand,
   streamwatchCommand,
-  activityroleCommand,
-  lfgCommand,
-  tournamentCommand,
-  mapCommand,
-  jamCommand,
+  playCommand,
+  skipCommand,
+  stopCommand,
+  queueCommand,
+  nowPlayingCommand,
   musicCommand,
+  rolemenuCommand,
+  embedCommand,
   purgeCommand,
   slowmodeCommand,
   lockCommand,

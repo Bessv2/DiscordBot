@@ -34,7 +34,10 @@ export function evaluatePermission(input: PermissionCheckInput): boolean {
   return input.hasNativePermission ?? true;
 }
 
-export async function getConfiguredRoleIds(guildId: string, scope: CommandScope): Promise<string[]> {
+export async function getConfiguredRoleIds(
+  guildId: string,
+  scope: CommandScope,
+): Promise<string[]> {
   const rows = await prisma.permissionRole.findMany({
     where: { guildId, scope },
     select: { roleId: true },
@@ -43,7 +46,11 @@ export async function getConfiguredRoleIds(guildId: string, scope: CommandScope)
 }
 
 /** Replaces the full set of roles gating a scope — used by /setup and /config. */
-export async function setPermissionRoles(guildId: string, scope: CommandScope, roleIds: string[]): Promise<void> {
+export async function setPermissionRoles(
+  guildId: string,
+  scope: CommandScope,
+  roleIds: string[],
+): Promise<void> {
   await prisma.$transaction([
     prisma.permissionRole.deleteMany({ where: { guildId, scope } }),
     prisma.permissionRole.createMany({
@@ -67,6 +74,7 @@ export async function memberHasPermission(
     isAdministrator: member.permissions.has(PermissionFlagsBits.Administrator),
     configuredRoleIds,
     memberRoleIds: [...member.roles.cache.keys()],
-    hasNativePermission: nativePermission === null ? null : member.permissions.has(nativePermission),
+    hasNativePermission:
+      nativePermission === null ? null : member.permissions.has(nativePermission),
   });
 }

@@ -21,14 +21,14 @@ source "$_cs_boot" 2>/dev/null || source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_
 #
 # Optional answers in advance (otherwise the install asks):
 #   var_discord_token  bot token
-#   var_music          yes = install ffmpeg + yt-dlp and turn /music on
+#   var_music          no = skip ffmpeg + yt-dlp and turn music off (default yes)
 #   var_dashboard      lan = web dashboard reachable on your network
 
 APP="Discord-Mod-Bot"
 var_tags="${var_tags:-discord;bot;moderation}"
 var_cpu="${var_cpu:-1}"
 var_ram="${var_ram:-1024}" # for installs and updates (npm, TypeScript); the bot itself uses ~100 MB
-var_disk="${var_disk:-4}"  # 6-8 GB with music
+var_disk="${var_disk:-6}"  # room for the music tools; 4 is enough with var_music=no
 var_os="${var_os:-debian}"
 var_version="${var_version:-13}"
 var_arm64="${var_arm64:-no}" # Proxmox on ARM is unofficial and untried with this bot

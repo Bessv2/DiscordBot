@@ -110,10 +110,6 @@ describe('dashboard fields', () => {
       ok: true,
       value: false,
     });
-    const prefix = field('prefix', 'prefix');
-    expect(parseField(prefix, ' ? ', ctx)).toEqual({ ok: true, value: '?' });
-    expect(parseField(prefix, 'a b', ctx).ok).toBe(false);
-    expect(parseField(prefix, '', ctx).ok).toBe(false);
     expect(parseField(field('automod', 'bannedWords'), 'Foo\nbar, foo\n\n', ctx)).toEqual({
       ok: true,
       value: '["foo","bar"]',
@@ -160,7 +156,7 @@ describe('dashboard pages', () => {
           id: 'xp',
           name: 'Levels',
           emoji: '📈',
-          group: 'Games & fun',
+          group: 'Community',
           state: 'on',
           detail: 'posts in <#123>',
         },

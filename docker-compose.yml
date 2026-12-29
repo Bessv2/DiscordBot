@@ -3,8 +3,8 @@
 # instead, see docker-compose.build.yml.
 services:
   bot:
-    # "latest" is the standard bot. "music" is the same bot plus the tools
-    # /music needs (set BOT_IMAGE_TAG=music and ENABLE_MUSIC=true in .env).
+    # "latest" follows each release (music included); set BOT_IMAGE_TAG to a
+    # version such as 2.0.0 in .env to stay on one.
     image: ghcr.io/bessv2/discordbot:${BOT_IMAGE_TAG:-latest}
     container_name: discord-mod-bot
     restart: unless-stopped

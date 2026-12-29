@@ -38,7 +38,17 @@ Older versions of `docker-compose.yml` had `build: .`. Download the current `doc
 
 ## New bot permissions
 
-When a release adds a feature that needs a new Discord permission, servers that invited the bot earlier don't get it automatically. Open the invite link from the bot's startup log again and authorize it: Discord adds the missing permissions to the bot's role, and nothing else changes. Recent examples: **Create Invite** (`/jam`), **Create Polls** (`/map vote`), **Connect** and **Speak** (`/music`), and in the latest release **Create Private Threads**, **Send Messages in Threads**, **Manage Threads** and **Attach Files** (tickets) and **Move Members** (join-to-create voice).
+When a release adds a feature that needs a new Discord permission, servers that invited the bot earlier don't get it automatically. Open the invite link from the bot's startup log again and authorize it: Discord adds the missing permissions to the bot's role, and nothing else changes. Recent examples: **Connect** and **Speak** (music), and **Create Private Threads**, **Send Messages in Threads**, **Manage Threads** and **Attach Files** (tickets) and **Move Members** (join-to-create voice).
+
+## 2.0.0: a focused bot and real music
+
+- **Back up first** (`docker compose exec bot npm run backup`, or `npm run backup`), then update as usual. If you `git pull` too, you get the new `.env.example` and docs.
+- **Removed features:** economy, trivia, `/roll` `/coinflip` `/8ball`, `/quote`, `/gameserver`, `/gamestats`, `/lfg`, `/tournament`, `/map`, `/activityrole`, `/remind`, `/poll`, `/jam` and the `!` prefix commands. Their commands disappear from Discord on the first start (the bot re-registers its commands by itself). Their data is **not** deleted: the tables stay in the database, so going back to 1.x with your backup or the old image loses nothing. Old LFG buttons answer that the feature is gone. Add-ons of the removed types (Steam news, Epic free games, game-server alerts) stop and say so in `/addons list`; remove them there. A Steam game's news is available as an RSS feed (`https://store.steampowered.com/feeds/news/app/<app id>`).
+- **`.env`:** `ENABLE_PRESENCE`, `ENABLE_PREFIX_COMMANDS`, `PREFIX`, `STEAM_API_KEY` and `RIOT_API_KEY` are no longer read; you can delete them. If you had `ENABLE_PRESENCE=true`, you can also switch **Presence Intent** off in the Developer Portal.
+- **Music is now on by default** and in the standard image. `BOT_IMAGE_TAG=music` keeps working (same image), or set it back to `latest`. If you **don't** want music, set `ENABLE_MUSIC=false`. Without Docker, install ffmpeg and yt-dlp (`docs/WITHOUT-DOCKER.md` → Music) or set `ENABLE_MUSIC=false`; otherwise the log says they're missing and `/play` explains. On Linux, re-running `install-linux.sh` installs them.
+- **Old `/music play` is now `/play`** (and `/skip`, `/stop`, `/queue`, `/nowplaying`); the rest are under `/music`. A server's DJ role carries over.
+- **Database:** one migration (`add_warn_escalation`) that adds one column. It runs by itself on start.
+- **Permissions:** nothing new. Servers can remove Create Invite and Create Polls from the bot's role if they like.
 
 ## 1.0.0: add-ons, Discord AutoMod, ban sharing, AI triage, plugins
 

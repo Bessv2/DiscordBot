@@ -8,9 +8,7 @@ import {
 import { CommandScope } from '../lib/permissions';
 
 export type SlashCommandData =
-  | SlashCommandBuilder
-  | SlashCommandOptionsOnlyBuilder
-  | SlashCommandSubcommandsOnlyBuilder;
+  SlashCommandBuilder | SlashCommandOptionsOnlyBuilder | SlashCommandSubcommandsOnlyBuilder;
 
 export interface Command {
   data: SlashCommandData;

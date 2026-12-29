@@ -15,7 +15,9 @@ let warnedMissingConfig = false;
 async function getAppToken(): Promise<string | null> {
   if (!config.TWITCH_CLIENT_ID || !config.TWITCH_CLIENT_SECRET) {
     if (!warnedMissingConfig) {
-      logger.info('Twitch stream notifications are configured but TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET are not set — skipping.');
+      logger.info(
+        'Twitch stream notifications are configured but TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET are not set — skipping.',
+      );
       warnedMissingConfig = true;
     }
     return null;
@@ -33,7 +35,10 @@ async function getAppToken(): Promise<string | null> {
 
   const res = await fetch(`https://id.twitch.tv/oauth2/token?${params}`, { method: 'POST' });
   if (!res.ok) {
-    logger.warn(`Twitch app-token request failed: ${res.status} ${res.statusText}`, 'Check TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET in .env.');
+    logger.warn(
+      `Twitch app-token request failed: ${res.status} ${res.statusText}`,
+      'Check TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET in .env.',
+    );
     return null;
   }
 
@@ -43,7 +48,9 @@ async function getAppToken(): Promise<string | null> {
 }
 
 /** Looks up live status for up to 100 Twitch logins in one call. Returns only the ones currently live. */
-export async function getLiveTwitchStreams(logins: string[]): Promise<Map<string, TwitchStreamInfo>> {
+export async function getLiveTwitchStreams(
+  logins: string[],
+): Promise<Map<string, TwitchStreamInfo>> {
   const result = new Map<string, TwitchStreamInfo>();
   if (logins.length === 0) return result;
 
@@ -62,7 +69,14 @@ export async function getLiveTwitchStreams(logins: string[]): Promise<Map<string
   }
 
   const body = (await res.json()) as {
-    data: { user_login: string; title: string; game_name: string; thumbnail_url: string; viewer_count: number; id: string }[];
+    data: {
+      user_login: string;
+      title: string;
+      game_name: string;
+      thumbnail_url: string;
+      viewer_count: number;
+      id: string;
+    }[];
   };
   for (const stream of body.data) {
     result.set(stream.user_login.toLowerCase(), {

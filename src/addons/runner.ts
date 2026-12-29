@@ -11,28 +11,27 @@ import { guildIdsWithModuleOff, isModuleEnabledForGuild } from '../lib/modules';
 import {
   AddonKind,
   CHECK_EVERY_MIN,
-  EPIC_URL,
   FeedItem,
-  FreeGame,
   HookMessage,
   MAX_ADDONS_PER_SERVER,
   isAddonKind,
-  parseEpicFree,
   parseFeed,
-  parseServerTarget,
   parseState,
   pickNew,
-  steamNewsUrl,
 } from './parse';
 import { checkUrl, safeGetText } from './safeFetch';
 
 const COLORS: Record<AddonKind, number> = {
   rss: 0xf26522,
-  steam_news: 0x1b2838,
-  epic_free: 0x2a2a2a,
-  server_watch: 0x2ecc71,
   webhook: 0x5865f2,
 };
+
+/**
+ * Kinds that existed before (Steam news, Epic free games, game-server
+ * watches). Their rows may still be in a server's database: they're never
+ * checked again, and lists show them so an admin can remove them.
+ */
+const RETIRED_NOTE = 'no longer supported (remove it; Steam news works as an RSS feed)';
 
 /** Checks what an admin typed for an add-on's target, and returns it in stored form. */
 export function normalizeTarget(
@@ -45,20 +44,6 @@ export function normalizeTarget(
       const problem = checkUrl(v);
       return problem ? { ok: false, error: problem } : { ok: true, target: v };
     }
-    case 'steam_news': {
-      const id = /(?:app\/)?(\d{1,10})/.exec(v)?.[1];
-      return id
-        ? { ok: true, target: id }
-        : { ok: false, error: "Enter the Steam app ID, the number in the game's store address." };
-    }
-    case 'server_watch':
-      return parseServerTarget(v)
-        ? { ok: true, target: v }
-        : {
-            ok: false,
-            error: 'Enter game|host or game|host|port, e.g. minecraft|play.example.com|25565.',
-          };
-    case 'epic_free':
     case 'webhook':
       return { ok: true, target: '' };
   }
@@ -119,12 +104,6 @@ function defaultName(kind: AddonKind, target: string): string {
       } catch {
         return 'Feed';
       }
-    case 'steam_news':
-      return `Steam app ${target}`;
-    case 'epic_free':
-      return 'Epic free games';
-    case 'server_watch':
-      return parseServerTarget(target)?.host ?? 'Game server';
     case 'webhook':
       return 'Webhook';
   }
@@ -162,35 +141,16 @@ function feedEmbed(addon: Addon, item: FeedItem): EmbedBuilder {
   return e;
 }
 
-function gameEmbed(game: FreeGame): EmbedBuilder {
-  const e = new EmbedBuilder()
-    .setColor(COLORS.epic_free)
-    .setTitle(`🎁 Free on Epic: ${game.title}`.slice(0, 256))
-    .setURL(game.url)
-    .setDescription(
-      [
-        game.description,
-        game.endsAt ? `Free until <t:${Math.floor(game.endsAt.getTime() / 1000)}:f>.` : '',
-      ]
-        .filter(Boolean)
-        .join('\n\n'),
-    );
-  if (game.image) e.setImage(game.image);
-  return e;
-}
-
 /** One check of one add-on. Returns a short summary, or throws with a readable message. */
 export async function runAddon(client: Client, addon: Addon): Promise<string> {
   const state = parseState(addon.state);
   const firstRun = addon.lastCheckedAt === null;
   let summary = 'nothing new';
   switch (addon.kind as AddonKind) {
-    case 'rss':
-    case 'steam_news': {
-      const url = addon.kind === 'rss' ? addon.target : steamNewsUrl(addon.target);
+    case 'rss': {
       const items = parseFeed(
         await safeGetText(
-          url,
+          addon.target,
           'application/rss+xml, application/atom+xml, application/xml, text/xml',
         ),
       );
@@ -202,70 +162,11 @@ export async function runAddon(client: Client, addon: Addon): Promise<string> {
         : `${post.length} new item(s) posted`;
       break;
     }
-    case 'epic_free': {
-      const games = parseEpicFree(JSON.parse(await safeGetText(EPIC_URL, 'application/json')));
-      // Unlike feeds, post what's free right now the first time too: that's
-      // what someone adding this wants to see.
-      const { post, seen } = pickNew(games, state.seen, false);
-      for (const g of post) await send(client, addon, { embeds: [gameEmbed(g)] });
-      await saveState(addon, { ...state, seen });
-      summary = `${post.length} free game(s) posted`;
-      break;
-    }
-    case 'server_watch': {
-      const t = parseServerTarget(addon.target);
-      if (!t) throw new Error('its server address is invalid');
-      const { GameDig } = await import('gamedig');
-      let online = false;
-      let players = 0;
-      let max = 0;
-      let name = addon.name;
-      try {
-        const s = await GameDig.query({
-          type: t.game,
-          host: t.host,
-          ...(t.port ? { port: t.port } : {}),
-          maxRetries: 1,
-          socketTimeout: 3000,
-          attemptTimeout: 10000,
-        });
-        online = true;
-        players = s.numplayers ?? s.players.length;
-        max = s.maxplayers;
-        name = s.name || name;
-      } catch {
-        online = false;
-      }
-      // Two failed checks in a row before calling it offline, so one dropped
-      // packet doesn't post "offline" then "back online" five minutes later.
-      const fails = online ? 0 : (state.fails ?? 0) + 1;
-      const wasOnline = state.online;
-      let nowOnline = wasOnline;
-      if (online) nowOnline = true;
-      else if (fails >= 2 || wasOnline === undefined) nowOnline = false;
-      if (!firstRun && wasOnline !== undefined && nowOnline !== wasOnline) {
-        await send(client, addon, {
-          embeds: [
-            new EmbedBuilder()
-              .setColor(nowOnline ? 0x2ecc71 : 0xe74c3c)
-              .setTitle(nowOnline ? `🟢 ${name} is online` : `🔴 ${addon.name} is offline`)
-              .setDescription(
-                nowOnline
-                  ? `${players}/${max} players`
-                  : "It hasn't answered for two checks in a row.",
-              )
-              .setFooter({ text: `${t.game} · ${t.host}${t.port ? `:${t.port}` : ''}` })
-              .setTimestamp(new Date()),
-          ],
-        });
-        summary = nowOnline ? 'came online (posted)' : 'went offline (posted)';
-      } else summary = nowOnline ? `online, ${players}/${max} players` : 'offline';
-      await saveState(addon, { ...state, online: nowOnline, players, fails });
-      break;
-    }
     case 'webhook':
       summary = 'webhooks post when an app sends to them';
       break;
+    default:
+      throw new Error(RETIRED_NOTE);
   }
   return summary;
 }
@@ -305,7 +206,7 @@ export async function checkAddons(client: Client): Promise<void> {
   try {
     const off = await guildIdsWithModuleOff('addons');
     const all = await prisma.addon.findMany({
-      where: { enabled: true, kind: { not: 'webhook' } },
+      where: { enabled: true, kind: { in: ['rss'] } },
       orderBy: { lastCheckedAt: 'asc' },
       take: 200,
     });
@@ -372,15 +273,9 @@ export function describeTarget(a: Addon): string {
   switch (a.kind as AddonKind) {
     case 'rss':
       return a.target;
-    case 'steam_news':
-      return `Steam app ${a.target}`;
-    case 'epic_free':
-      return 'Epic Games Store giveaways';
-    case 'server_watch':
-      return a.target.replace(/\|/g, ' · ');
     case 'webhook':
       return 'incoming messages from other apps';
     default:
-      return a.target;
+      return `${a.kind}: ${RETIRED_NOTE}`;
   }
 }

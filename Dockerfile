@@ -30,11 +30,12 @@ ENV DASHBOARD_HOST=0.0.0.0
 LABEL org.opencontainers.image.source="https://github.com/Bessv2/DiscordBot" \
       org.opencontainers.image.description="Self-hosted Discord moderation and community bot"
 
-# MUSIC=true builds the "music" image: ffmpeg plus yt-dlp's official build,
-# which bundles YouTube's challenge solver and runs it on the Node already
-# here. That's roughly 150MB more on disk, so the default image skips it
-# and hosts who never play music never download it.
-ARG MUSIC=false
+# Music tools: ffmpeg plus yt-dlp's official build, which bundles YouTube's
+# challenge solver and runs it on the Node already here. Included by default
+# (about 150MB on disk; nothing runs until someone uses /play), so music is
+# just a switch in /setup. Build with --build-arg MUSIC=false for a smaller
+# image without music.
+ARG MUSIC=true
 RUN if [ "$MUSIC" = "true" ]; then \
       apk add --no-cache ffmpeg python3 && \
       wget -qO /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp && \

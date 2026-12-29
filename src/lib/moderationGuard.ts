@@ -28,7 +28,10 @@ export function checkModerationHierarchy(
   if (target.id === botMember.id) {
     return { allowed: false, reason: "You can't moderate the bot." };
   }
-  if (!invoker.permissions.has('Administrator') && invoker.roles.highest.position <= target.roles.highest.position) {
+  if (
+    !invoker.permissions.has('Administrator') &&
+    invoker.roles.highest.position <= target.roles.highest.position
+  ) {
     return {
       allowed: false,
       reason: "That member's highest role is above or equal to yours.",
@@ -61,14 +64,19 @@ export interface RoleAssignInput {
  */
 export function evaluateRoleAssignable(input: RoleAssignInput): HierarchyCheckResult {
   if (input.isEveryoneRole) return { allowed: false, reason: "That's the @everyone role." };
-  if (input.isManaged) return { allowed: false, reason: 'That role is managed by an integration or bot and can’t be assigned.' };
+  if (input.isManaged)
+    return {
+      allowed: false,
+      reason: 'That role is managed by an integration or bot and can’t be assigned.',
+    };
   if (!input.invokerIsOwner && input.rolePosition >= input.invokerHighestPosition) {
     return { allowed: false, reason: 'That role is above or equal to your highest role.' };
   }
   if (input.rolePosition >= input.botHighestPosition) {
     return {
       allowed: false,
-      reason: 'That role is above my highest role — move my role above it in Server Settings → Roles.',
+      reason:
+        'That role is above my highest role — move my role above it in Server Settings → Roles.',
     };
   }
   return { allowed: true };
@@ -79,7 +87,8 @@ export async function checkRoleAssignable(
   invoker: GuildMember,
   role: Role | APIRole,
 ): Promise<HierarchyCheckResult> {
-  const fullRole = guild.roles.cache.get(role.id) ?? (await guild.roles.fetch(role.id).catch(() => null));
+  const fullRole =
+    guild.roles.cache.get(role.id) ?? (await guild.roles.fetch(role.id).catch(() => null));
   if (!fullRole) return { allowed: false, reason: "I can't find that role." };
   const botMember = await guild.members.fetchMe();
   return evaluateRoleAssignable({

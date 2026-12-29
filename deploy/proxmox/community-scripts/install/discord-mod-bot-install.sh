@@ -30,18 +30,18 @@ else
 fi
 
 # The one question, asked first so nothing interrupts the progress messages
-# later. var_discord_token answers it in advance. Music and the LAN dashboard
-# are off unless var_music=yes / var_dashboard=lan.
+# later. var_discord_token answers it in advance. Music is on unless
+# var_music=no; the LAN dashboard is off unless var_dashboard=lan.
 token="${var_discord_token:-}"
 if [[ -z "$token" ]]; then
   echo -e "${TAB3}Paste your bot token (Discord Developer Portal -> your application -> Bot -> Reset Token)."
   read -rsp "${TAB3}Nothing is shown while you paste; press Enter after. Leave empty to add it later: " token || true
   echo
 fi
-music="${var_music:-no}"
+music="${var_music:-yes}"
 dashboard="${var_dashboard:-no}"
-MUSIC=no
-[[ "${music,,}" =~ ^(y|yes|true)$ ]] && MUSIC=yes
+MUSIC=yes
+[[ "${music,,}" =~ ^(n|no|false)$ ]] && MUSIC=no
 DASHBOARD=no
 [[ "${dashboard,,}" =~ ^(y|yes|lan|true)$ ]] && DASHBOARD=lan
 

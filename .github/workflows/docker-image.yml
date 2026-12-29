@@ -1,8 +1,9 @@
 # Builds the ready-made bot images that docker-compose.yml downloads, so
 # hosts never have to build anything themselves:
-#   ghcr.io/bessv2/discordbot:latest  — the standard bot
-#   ghcr.io/bessv2/discordbot:music   — the same bot plus ffmpeg/yt-dlp for /music
-# Both are built for x86 PCs/servers and 64-bit ARM (Raspberry Pi 4/5).
+#   ghcr.io/bessv2/discordbot:latest  — the bot, music tools included
+#   ghcr.io/bessv2/discordbot:music   — the same image, kept as a name for
+#                                       hosts who set BOT_IMAGE_TAG=music before
+# Built for x86 PCs/servers and 64-bit ARM (Raspberry Pi 4/5).
 #
 # Pull requests only run the checks and a test build; nothing is published.
 name: Checks and images
@@ -54,25 +55,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      # latest/music follow main itself, not "the default branch": if the
-      # repo's default branch is ever something else, {{is_default_branch}}
-      # is false on main and those tags are silently never published.
-      matrix:
-        include:
-          - variant: standard
-            music: 'false'
-            tags: |
-              type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-              type=semver,pattern={{version}}
-              type=sha
-          - variant: music
-            music: 'true'
-            tags: |
-              type=raw,value=music,enable=${{ github.ref == 'refs/heads/main' }}
-              type=semver,pattern={{version}},suffix=-music
-              type=sha,suffix=-music
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -88,15 +70,22 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: ${{ matrix.tags }}
+          # latest/music follow main itself, not "the default branch": if the
+          # repo's default branch is ever something else, {{is_default_branch}}
+          # is false on main and those tags are silently never published.
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=music,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{version}},suffix=-music
+            type=sha
       - uses: docker/build-push-action@v6
         with:
           context: .
-          build-args: MUSIC=${{ matrix.music }}
           # PRs build x86 only, to check the Dockerfile quickly.
           platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.variant }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
+          cache-from: type=gha,scope=bot
+          cache-to: type=gha,mode=max,scope=bot

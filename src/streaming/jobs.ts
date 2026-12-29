@@ -36,7 +36,10 @@ export async function checkStreamNotifications(client: Client<true>): Promise<vo
         thumbnail: info.thumbnailUrl,
         footer: `Playing ${info.gameName || 'something'} · ${info.viewerCount} viewers`,
       });
-      await prisma.streamNotification.update({ where: { id: row.id }, data: { lastAnnouncedId: info.streamId } });
+      await prisma.streamNotification.update({
+        where: { id: row.id },
+        data: { lastAnnouncedId: info.streamId },
+      });
     }
   }
 
@@ -53,7 +56,10 @@ export async function checkStreamNotifications(client: Client<true>): Promise<vo
       url: `https://youtube.com/watch?v=${live.videoId}`,
       thumbnail: live.thumbnailUrl,
     });
-    await prisma.streamNotification.update({ where: { id: row.id }, data: { lastAnnouncedId: live.videoId } });
+    await prisma.streamNotification.update({
+      where: { id: row.id },
+      data: { lastAnnouncedId: live.videoId },
+    });
   }
 }
 
@@ -77,6 +83,8 @@ async function announce(
   if (entry.footer) embed.setFooter({ text: entry.footer });
 
   await channel.send({ content: entry.url, embeds: [embed] }).catch((err) => {
-    logger.warn(`Could not post stream notification in channel ${channelId}: ${(err as Error).message}`);
+    logger.warn(
+      `Could not post stream notification in channel ${channelId}: ${(err as Error).message}`,
+    );
   });
 }

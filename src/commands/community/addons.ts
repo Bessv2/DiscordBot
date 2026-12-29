@@ -18,7 +18,7 @@ import { dashboardUrl } from '../../dashboard/url';
 export const addonsCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('addons')
-    .setDescription('Have the bot post from news feeds, Steam, Epic, game servers or other apps.')
+    .setDescription('Have the bot post from news feeds (RSS) or other apps (webhooks).')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
     .addSubcommand((s) =>

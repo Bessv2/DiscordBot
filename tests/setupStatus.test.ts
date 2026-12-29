@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HostFacts,
   StatusConfig,
-  featureMapFields,
+  homeSummary,
   featureStatuses,
   parseIntInRange,
   parseYesNo,
@@ -24,10 +24,8 @@ const gc: StatusConfig = {
   welcomeEnabled: false,
   welcomeChannelId: null,
   xpEnabled: false,
-  economyEnabled: false,
   starboardChannelId: null,
   birthdayChannelId: null,
-  prefixCommandsOn: false,
   serverLogChannelId: null,
   ticketStaffRoleId: null,
   suggestionChannelId: null,
@@ -38,11 +36,8 @@ const gc: StatusConfig = {
 const host: HostFacts = {
   messageContent: false,
   guildMembers: false,
-  presence: false,
   music: false,
   twitchOrYoutube: false,
-  steamOrRiot: false,
-  prefixCommands: false,
   modRoleCount: 0,
   adminRoleCount: 0,
 };
@@ -53,7 +48,7 @@ describe('featureStatuses', () => {
   it('lists the three essentials plus every module, at most 25 per menu group', () => {
     const all = featureStatuses(gc, host);
     expect(all).toHaveLength(MODULES.length + 3);
-    for (const g of ['Moderation', 'Community', 'Games & fun'])
+    for (const g of ['Moderation', 'Community', 'Music & media'])
       expect(all.filter((s) => s.group === g).length).toBeLessThanOrEqual(25);
   });
 
@@ -63,7 +58,7 @@ describe('featureStatuses', () => {
   });
 
   it('shows switched-off modules as off', () => {
-    expect(byId({ ...gc, disabledModules: '["trivia"]' }).get('trivia')!.state).toBe('off');
+    expect(byId({ ...gc, disabledModules: '["tickets"]' }).get('tickets')!.state).toBe('off');
     expect(byId(gc).get('xp')!.state).toBe('off');
   });
 
@@ -90,22 +85,14 @@ describe('featureStatuses', () => {
     ).toBe('needs');
   });
 
-  it('keeps every map section within the 1024-character embed field limit', () => {
-    for (const f of featureMapFields(featureStatuses(gc, host)))
-      expect(f.value.length).toBeLessThanOrEqual(1024);
+  it('keeps every home-screen section within the 1024-character embed field limit', () => {
+    const home = homeSummary(featureStatuses(gc, host));
+    for (const f of home.groups) expect(f.value.length).toBeLessThanOrEqual(1024);
+    expect((home.attention ?? '').length).toBeLessThanOrEqual(1024);
   });
 });
 
 describe('new modules', () => {
-  it('legacy ! commands need both host switches', () => {
-    const on = { ...gc, prefixCommandsOn: true };
-    expect(byId(on).get('prefix')!.state).toBe('needs');
-    expect(
-      byId(on, { ...host, prefixCommands: true, messageContent: true }).get('prefix')!.state,
-    ).toBe('on');
-    expect(byId(gc).get('prefix')!.state).toBe('off');
-  });
-
   it('join roles warn without Server Members, but the Verify button alone is fine', () => {
     expect(byId({ ...gc, joinRoleIds: '["1"]' }).get('joinroles')!.state).toBe('needs');
     expect(byId({ ...gc, verifyRoleId: '2' }).get('joinroles')!.state).toBe('on');
@@ -117,12 +104,11 @@ describe('new modules', () => {
     expect(byId(gc, { ...host, messageContent: true }).get('autoresponders')!.state).toBe('on');
   });
 
-  it('splits a long group across fields instead of cutting it off', () => {
-    const fields = featureMapFields(featureStatuses(gc, host));
-    const shown = fields
-      .map((f) => f.value)
-      .join('\n')
-      .split('\n').length;
+  it('shows every feature on the home screen exactly once', () => {
+    const home = homeSummary(featureStatuses(gc, host));
+    const shown =
+      home.essentials.split('\n').length +
+      home.groups.reduce((n, g) => n + g.value.split(' · ').length, 0);
     expect(shown).toBe(MODULES.length + 3);
   });
 });
@@ -143,5 +129,51 @@ describe('parseYesNo', () => {
     expect(parseYesNo('Yes')).toBe(true);
     expect(parseYesNo('off')).toBe(false);
     expect(parseYesNo('maybe')).toBeNull();
+  });
+});
+
+describe('homeSummary', () => {
+  it('lists the essentials first, then one compact line per group', () => {
+    const s = homeSummary([
+      {
+        id: 'modlog',
+        name: 'Mod-log channel',
+        emoji: '📋',
+        group: 'Moderation',
+        state: 'needs',
+        detail: 'not set',
+      },
+      {
+        id: 'automod',
+        name: 'Auto-mod',
+        emoji: '🛡️',
+        group: 'Moderation',
+        state: 'on',
+        detail: 'spam',
+      },
+      {
+        id: 'tickets',
+        name: 'Tickets',
+        emoji: '🎫',
+        group: 'Community',
+        state: 'off',
+        detail: 'off',
+      },
+      {
+        id: 'music',
+        name: 'Music',
+        emoji: '🎵',
+        group: 'Music & media',
+        state: 'needs',
+        detail: 'tools missing',
+      },
+    ]);
+    expect(s.essentials.split('\n')).toHaveLength(2);
+    expect(s.essentials).toContain('Mod-log channel');
+    expect(s.attention).toContain('tools missing');
+    expect(s.attention).not.toContain('Mod-log'); // already shown above
+    expect(s.groups.map((g) => g.name)).toEqual(['🏘️ Community', '🎵 Music & media']);
+    expect(s.groups[0]!.value).toBe('⬜ Tickets');
+    expect(s.onCount).toBe(3);
   });
 });

@@ -35,11 +35,15 @@ const CORE: { group: ModuleGroup; title: string; commands: string[] }[] = [
       'lockdown',
     ],
   },
-  { group: 'Moderation', title: '⚙️ Setup', commands: ['setup', 'dashboard', 'config', 'xp', 'welcome'] },
+  {
+    group: 'Moderation',
+    title: '⚙️ Setup',
+    commands: ['setup', 'dashboard', 'config', 'xp', 'welcome'],
+  },
   {
     group: 'Community',
     title: 'ℹ️ Info',
-    commands: ['help', 'userinfo', 'serverinfo', 'rank', 'leaderboard', 'economy'],
+    commands: ['help', 'userinfo', 'serverinfo', 'rank', 'leaderboard'],
   },
 ];
 
@@ -107,7 +111,7 @@ export const helpCommand: Command = {
         'Type `/` to see every command, or `/help command:<name>` for details on one.',
       );
     for (const c of CORE) embed.addFields({ name: c.title, value: list(c.commands) });
-    for (const group of ['Community', 'Games & fun'] as ModuleGroup[]) {
+    for (const group of ['Community', 'Music & media'] as ModuleGroup[]) {
       const lines = MODULES.filter(
         (m) => m.group === group && m.commands.length && (!cfg || isModuleOn(cfg, m.id)),
       ).map((m) => `${m.emoji} **${m.name}** ${list(m.commands)}`);

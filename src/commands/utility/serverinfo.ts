@@ -19,7 +19,11 @@ export const serverinfoCommand: Command = {
       .addFields(
         { name: 'Owner', value: owner ? owner.user.tag : 'Unknown', inline: true },
         { name: 'Members', value: `${guild.memberCount}`, inline: true },
-        { name: 'Created', value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`, inline: true },
+        {
+          name: 'Created',
+          value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,
+          inline: true,
+        },
         { name: 'Boost tier', value: `${guild.premiumTier}`, inline: true },
         { name: 'Boosts', value: `${guild.premiumSubscriptionCount ?? 0}`, inline: true },
         { name: 'Channels', value: `${guild.channels.cache.size}`, inline: true },

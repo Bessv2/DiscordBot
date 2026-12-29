@@ -3,7 +3,9 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { validatePlugin } from '../src/plugins/loader';
 
-const example: unknown = createRequire(__filename)(path.resolve(__dirname, '..', 'docs', 'plugins', 'dice-duel.js'));
+const example: unknown = createRequire(__filename)(
+  path.resolve(__dirname, '..', 'docs', 'plugins', 'dice-duel.js'),
+);
 const cmd = (name: string) => ({
   data: { name, toJSON: () => ({ name }) },
   execute: () => undefined,

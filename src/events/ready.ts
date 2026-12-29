@@ -14,16 +14,14 @@ const INVITE_PERMISSIONS = [
   PermissionFlagsBits.EmbedLinks,
   PermissionFlagsBits.ReadMessageHistory,
   PermissionFlagsBits.AddReactions,
-  PermissionFlagsBits.ManageMessages, // auto-mod deletes, poll/starboard cleanup
+  PermissionFlagsBits.ManageMessages, // auto-mod deletes, /purge
   PermissionFlagsBits.KickMembers,
   PermissionFlagsBits.BanMembers,
   PermissionFlagsBits.ModerateMembers, // timeouts
-  PermissionFlagsBits.ManageRoles, // mute role, reaction/XP/birthday/activity roles
+  PermissionFlagsBits.ManageRoles, // mute role, role menus, XP/birthday/join roles
   PermissionFlagsBits.ManageChannels, // lockdown, mute-role channel overrides
-  PermissionFlagsBits.CreateInstantInvite, // /jam watch-party invites
-  PermissionFlagsBits.SendPolls, // /map vote
-  PermissionFlagsBits.Connect, // /music (opt-in)
-  PermissionFlagsBits.Speak, // /music (opt-in)
+  PermissionFlagsBits.Connect, // music
+  PermissionFlagsBits.Speak, // music
   PermissionFlagsBits.CreatePrivateThreads, // tickets
   PermissionFlagsBits.SendMessagesInThreads, // tickets
   PermissionFlagsBits.ManageThreads, // tickets: lock/archive on close

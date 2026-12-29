@@ -24,7 +24,13 @@ export const kickCommand: Command = {
       return;
     }
 
-    const result = await kickMember(interaction.guild, interaction.member, targetMember, interaction.user, reason);
+    const result = await kickMember(
+      interaction.guild,
+      interaction.member,
+      targetMember,
+      interaction.user,
+      reason,
+    );
     await interaction.reply({ content: result.message, ephemeral: !result.ok });
   },
 };
