@@ -6,7 +6,7 @@ import { runStartupHealthCheck } from './lib/healthcheck';
 import { prisma } from './lib/db';
 import { logger } from './lib/logger';
 import { checkMusicTools } from './music/check';
-import { stopAllMusic } from './commands/fun/music';
+import { stopAllMusic } from './music/control';
 import { loadPlugins, pluginsReady } from './plugins/loader';
 
 async function main() {

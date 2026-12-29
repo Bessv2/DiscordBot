@@ -222,7 +222,7 @@ export const MODULES: ModuleDef[] = [
     group: 'Music & media',
     blurb:
       'The bot plays music in voice: YouTube, Spotify and SoundCloud links, playlists, or just a song name.',
-    commands: ['music'],
+    commands: ['play', 'skip', 'stop', 'queue', 'nowplaying', 'music'],
     toggle: { kind: 'list' },
     defaultOn: true,
   },

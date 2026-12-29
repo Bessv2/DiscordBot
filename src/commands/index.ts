@@ -20,7 +20,12 @@ import { leaderboardCommand } from './fun/leaderboard';
 import { welcomeCommand } from './setup/welcome';
 import { birthdayCommand } from './fun/birthday';
 import { streamwatchCommand } from './fun/streamwatch';
-import { musicCommand } from './fun/music';
+import { musicCommand } from './music/music';
+import { playCommand } from './music/play';
+import { skipCommand } from './music/skip';
+import { stopCommand } from './music/stop';
+import { queueCommand } from './music/queue';
+import { nowPlayingCommand } from './music/nowplaying';
 import { purgeCommand } from './moderation/purge';
 import { slowmodeCommand } from './moderation/slowmode';
 import { lockCommand, unlockCommand } from './moderation/lock';
@@ -63,6 +68,11 @@ export const commands: Command[] = [
   welcomeCommand,
   birthdayCommand,
   streamwatchCommand,
+  playCommand,
+  skipCommand,
+  stopCommand,
+  queueCommand,
+  nowPlayingCommand,
   musicCommand,
   purgeCommand,
   slowmodeCommand,

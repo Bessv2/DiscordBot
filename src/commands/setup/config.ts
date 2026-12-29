@@ -333,47 +333,45 @@ async function buildViewEmbed(guildId: string): Promise<EmbedBuilder> {
   const adminRoles = await getConfiguredRoleIds(guildId, 'admin');
   const bannedWords: string[] = JSON.parse(gc.bannedWords || '[]');
 
-  return new EmbedBuilder()
-    .setTitle('Server settings')
-    .addFields(
-      {
-        name: 'Mod-log channel',
-        value: gc.modLogChannelId ? `<#${gc.modLogChannelId}>` : 'not set',
-        inline: true,
-      },
-      { name: 'Auto-mod', value: gc.automodEnabled ? 'on' : 'off', inline: true },
-      { name: 'Invite filter', value: gc.inviteFilterOn ? 'on' : 'off', inline: true },
-      {
-        name: 'Word filter',
-        value: gc.wordFilterOn ? `on (${bannedWords.length} word[s])` : 'off',
-        inline: true,
-      },
-      {
-        name: 'Spam threshold',
-        value: `${gc.spamMessageLimit} msgs / ${gc.spamIntervalMs / 1000}s`,
-        inline: true,
-      },
-      { name: 'Mention spam limit', value: `${gc.mentionSpamLimit}`, inline: true },
-      {
-        name: 'Anti-raid',
-        value: gc.antiRaidEnabled
-          ? `on (${gc.raidJoinThreshold}/${gc.raidIntervalMs / 1000}s)`
-          : 'off',
-        inline: true,
-      },
-      {
-        name: 'Appeal channel',
-        value: gc.appealChannelId ? `<#${gc.appealChannelId}>` : 'uses mod-log',
-        inline: true,
-      },
-      {
-        name: 'Moderation roles',
-        value: modRoles.length ? modRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
-      },
-      {
-        name: 'Admin roles',
-        value: adminRoles.length ? adminRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
-      },
-      { name: 'Setup completed', value: gc.setupCompleted ? 'yes' : 'no — run /setup' },
-    );
+  return new EmbedBuilder().setTitle('Server settings').addFields(
+    {
+      name: 'Mod-log channel',
+      value: gc.modLogChannelId ? `<#${gc.modLogChannelId}>` : 'not set',
+      inline: true,
+    },
+    { name: 'Auto-mod', value: gc.automodEnabled ? 'on' : 'off', inline: true },
+    { name: 'Invite filter', value: gc.inviteFilterOn ? 'on' : 'off', inline: true },
+    {
+      name: 'Word filter',
+      value: gc.wordFilterOn ? `on (${bannedWords.length} word[s])` : 'off',
+      inline: true,
+    },
+    {
+      name: 'Spam threshold',
+      value: `${gc.spamMessageLimit} msgs / ${gc.spamIntervalMs / 1000}s`,
+      inline: true,
+    },
+    { name: 'Mention spam limit', value: `${gc.mentionSpamLimit}`, inline: true },
+    {
+      name: 'Anti-raid',
+      value: gc.antiRaidEnabled
+        ? `on (${gc.raidJoinThreshold}/${gc.raidIntervalMs / 1000}s)`
+        : 'off',
+      inline: true,
+    },
+    {
+      name: 'Appeal channel',
+      value: gc.appealChannelId ? `<#${gc.appealChannelId}>` : 'uses mod-log',
+      inline: true,
+    },
+    {
+      name: 'Moderation roles',
+      value: modRoles.length ? modRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
+    },
+    {
+      name: 'Admin roles',
+      value: adminRoles.length ? adminRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
+    },
+    { name: 'Setup completed', value: gc.setupCompleted ? 'yes' : 'no — run /setup' },
+  );
 }

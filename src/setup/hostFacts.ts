@@ -1,3 +1,4 @@
+import { musicAvailable } from '../music/check';
 import { config } from '../config';
 import { getConfiguredRoleIds } from '../lib/permissions';
 import { HostFacts } from './status';
@@ -7,7 +8,7 @@ export async function hostFacts(guildId: string): Promise<HostFacts> {
   return {
     messageContent: config.ENABLE_MESSAGE_CONTENT,
     guildMembers: config.ENABLE_GUILD_MEMBERS,
-    music: config.ENABLE_MUSIC,
+    music: musicAvailable(),
     twitchOrYoutube: Boolean(
       (config.TWITCH_CLIENT_ID && config.TWITCH_CLIENT_SECRET) || config.YOUTUBE_API_KEY,
     ),

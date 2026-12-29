@@ -12,7 +12,7 @@
 #   REPO_URL      git repository to install from (default this project on GitHub)
 #   BOT_REF       branch or tag                  (default main)
 #   TOKEN_FILE    file holding the bot token; read once, then deleted
-#   MUSIC=yes     also install ffmpeg + yt-dlp and turn /music on
+#   MUSIC=no      skip ffmpeg + yt-dlp and turn music off (default: yes)
 #   DASHBOARD=lan turn the web dashboard on and listen on this machine's
 #                 network address (plain http: only on a network you trust)
 #
@@ -27,7 +27,7 @@ BOT_USER="${BOT_USER:-discordbot}"
 REPO_URL="${REPO_URL:-https://github.com/Bessv2/DiscordBot.git}"
 BOT_REF="${BOT_REF:-main}"
 TOKEN_FILE="${TOKEN_FILE:-}"
-MUSIC="${MUSIC:-no}"
+MUSIC="${MUSIC:-yes}"
 DASHBOARD="${DASHBOARD:-no}"
 SERVICE=discord-mod-bot
 BOT_HOME="/var/lib/$SERVICE"
@@ -148,11 +148,13 @@ if [ "$MUSIC" = "yes" ]; then
   # (it runs `yt-dlp -U` at each start) without write access anywhere else.
   if [ ! -x "$BOT_BIN/yt-dlp" ]; then
     curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o "$BOT_BIN/yt-dlp" ||
-      fail "Couldn't download yt-dlp." "Check this machine can reach github.com, or run again without MUSIC=yes."
+      fail "Couldn't download yt-dlp." "Check this machine can reach github.com, or run again with MUSIC=no."
     chown "$BOT_USER:$BOT_USER" "$BOT_BIN/yt-dlp"
     chmod 755 "$BOT_BIN/yt-dlp"
   fi
   set_env ENABLE_MUSIC true
+else
+  set_env ENABLE_MUSIC false
 fi
 
 if [ "$DASHBOARD" = "lan" ]; then

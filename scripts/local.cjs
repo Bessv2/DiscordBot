@@ -212,13 +212,15 @@ async function start() {
   if (!process.env.NODE_ENV) process.env.NODE_ENV = 'production';
   process.env.CHECKPOINT_DISABLE = '1';
 
-  // Same as docker-entrypoint.sh: keep yt-dlp current for /music. Only with
-  // music on, MUSIC_AUTO_UPDATE=false turns it off, and failing never stops the bot.
+  // Same as docker-entrypoint.sh: keep yt-dlp current for music. ENABLE_MUSIC=false
+  // or MUSIC_AUTO_UPDATE=false turns it off, and failing never stops the bot.
   // (Only works for yt-dlp's standalone download; a pip/brew/apt install just says so.)
-  if (process.env.ENABLE_MUSIC === 'true' && process.env.MUSIC_AUTO_UPDATE !== 'false') {
+  if (process.env.ENABLE_MUSIC !== 'false' && process.env.MUSIC_AUTO_UPDATE !== 'false') {
     say('updating yt-dlp (music)...');
     const r = run('yt-dlp', ['-U'], { timeout: 60_000 });
-    if (!r.ok) say('yt-dlp update skipped; using the version already installed');
+    if (r.missing)
+      say('yt-dlp is not installed, so music is unavailable (see docs/WITHOUT-DOCKER.md)');
+    else if (!r.ok) say('yt-dlp update skipped; using the version already installed');
   }
 
   say('starting bot...');

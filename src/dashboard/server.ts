@@ -1,3 +1,4 @@
+import { musicAvailable } from '../music/check';
 // The opt-in web dashboard (ENABLE_DASHBOARD=true): the same settings as
 // /setup, in a browser. It runs inside the bot process, so it shares the
 // bot's database and Discord connection and costs a few MB when idle.
@@ -325,8 +326,12 @@ export function createApp(client: Client): express.Express {
     }
     if (pageId === 'aitriage' && (!config.AI_TRIAGE_API_KEY || !config.ENABLE_MESSAGE_CONTENT))
       notes.push('Needs AI_TRIAGE_API_KEY and Message Content (ENABLE_MESSAGE_CONTENT).');
-    if (pageId === 'music' && !config.ENABLE_MUSIC)
-      notes.push('The bot host turned music off (ENABLE_MUSIC=false).');
+    if (pageId === 'music' && !musicAvailable())
+      notes.push(
+        config.ENABLE_MUSIC
+          ? "Music tools (ffmpeg, yt-dlp) aren't installed for this bot; the host can pull the latest Docker image."
+          : 'The bot host turned music off (ENABLE_MUSIC=false).',
+      );
     return notes;
   }
 

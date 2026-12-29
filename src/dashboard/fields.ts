@@ -329,9 +329,9 @@ export const PAGES: FeaturePage[] = [
   },
   {
     id: 'music',
-    title: 'Music & watch parties',
+    title: 'Music',
     emoji: '🎵',
-    why: '/jam watch parties and the /music player (if the host enabled it).',
+    why: 'The bot plays YouTube, Spotify, SoundCloud and Deezer in voice: /play, /queue, /skip.',
     moduleId: 'music',
     fields: [{ kind: 'role', key: 'musicDjRoleId', label: 'DJ role (optional)' }],
   },

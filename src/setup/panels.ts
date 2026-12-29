@@ -1,3 +1,4 @@
+import { musicAvailable } from '../music/check';
 // One screen per feature in the /setup wizard. Each panel says what the
 // feature is for (principle #7), shows its current settings, and offers
 // point-and-click controls — channel/role pickers, on/off buttons, and
@@ -907,30 +908,30 @@ const panels: Record<PanelId, Panel> = {
       const on = isModuleOn(gc, 'music');
       const embed = baseEmbed(
         ctx,
-        '🎵 Music & watch parties',
-        '**`/jam`** starts YouTube **Watch Together** in your voice channel: everyone watches and listens in sync and can queue videos and playlists. It runs inside Discord, so it always works.\n\n' +
-          '**`/music play`** has the bot itself join voice and play songs or whole playlists, with a shared queue, skip, shuffle and pause.',
+        '🎵 Music',
+        'The bot joins your voice channel and plays music for everyone: **YouTube, YouTube Music, SoundCloud, Spotify and Deezer** links (songs, albums, playlists), or just type a song name.\n\n' +
+          '`/play` · `/skip` · `/stop` · `/queue` · `/nowplaying`, and `/music` for loop, volume, seek, shuffle, autoplay and 24/7. The now-playing card has buttons too.',
         on,
       ).addFields(
         {
-          name: '/music player',
-          value: config.ENABLE_MUSIC
-            ? 'available on this bot'
-            : "off for this bot (its host hasn't turned it on)",
+          name: 'On this bot',
+          value: musicAvailable() ? '✅ ready' : '⚠️ not installed (see below)',
           inline: true,
         },
         {
           name: 'DJ role',
           value: gc.musicDjRoleId
-            ? `<@&${gc.musicDjRoleId}> (others can only skip/remove their own songs)`
-            : 'none: anyone listening can skip, shuffle or stop',
+            ? `<@&${gc.musicDjRoleId}> (others can pause, and skip or remove only their own songs)`
+            : 'none: anyone listening can use every control',
           inline: true,
         },
       );
-      if (!config.ENABLE_MUSIC)
+      if (!musicAvailable())
         embed.addFields(
           hostNote(
-            'The `/music` player is a heavier add-on its host has to turn on (see **Music** in the README). `/jam` works either way.',
+            config.ENABLE_MUSIC
+              ? "The bot's host needs the music tools (ffmpeg and yt-dlp). With Docker: `docker compose pull && docker compose up -d` gets the image that has them."
+              : 'The host turned music off for this bot (`ENABLE_MUSIC=false` in its .env).',
           ),
         );
       return {

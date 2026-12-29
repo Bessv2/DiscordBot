@@ -11,6 +11,7 @@ import { vote } from '../features/suggestions';
 import { VERIFY_BUTTON, verify } from '../features/joinRoles';
 import { handleNetworkBanButton } from '../features/banNetwork';
 import { handleTriageButton } from '../features/aiTriage';
+import { handleMusicButton } from '../music/control';
 
 // Buttons on messages the bot posted for a feature. Each handler checks its
 // own module switch, since buttons outlive the command that posted them.
@@ -41,6 +42,7 @@ const BUTTONS: {
     run: (i) => vote(i, Number(i.customId.split(':')[1]), i.customId.endsWith(':up')),
   },
   { match: (id) => id === VERIFY_BUTTON, run: (i) => verify(i) },
+  { match: (id) => id.startsWith('music:'), run: (i) => handleMusicButton(i) },
 ];
 
 export async function interactionCreate(interaction: Interaction): Promise<void> {
