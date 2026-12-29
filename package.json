@@ -7,7 +7,6 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
-    "postbuild": "node -e \"require('fs').cpSync('src/data','dist/data',{recursive:true})\"",
     "start": "node dist/index.js",
     "setup": "node scripts/local.cjs setup",
     "bot": "node scripts/local.cjs start",

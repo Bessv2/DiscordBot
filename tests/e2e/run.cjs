@@ -22,8 +22,6 @@ process.env.DISCORD_TOKEN = 'fake.token.value';
 process.env.DISCORD_CLIENT_ID = '';
 process.env.ENABLE_MESSAGE_CONTENT = 'true';
 process.env.ENABLE_GUILD_MEMBERS = 'true';
-process.env.ENABLE_PRESENCE = 'false';
-process.env.ENABLE_PREFIX_COMMANDS = 'true';
 process.env.ENABLE_MUSIC = MUSIC ? 'true' : 'false';
 process.env.ENABLE_DASHBOARD = 'true';
 // The test feed is served from this machine, which add-ons normally refuse.
@@ -74,7 +72,6 @@ const { prisma } = require(`${ROOT}/dist/lib/db`);
 const { syncCommandsIfChanged } = require(`${ROOT}/dist/discord/commandSync`);
 const { ready } = require(`${ROOT}/dist/events/ready`);
 const { guildMemberAdd } = require(`${ROOT}/dist/events/guildMemberAdd`);
-const { checkDueReminders } = require(`${ROOT}/dist/reminders/scheduler`);
 const { checkExpiredMutes } = require(`${ROOT}/dist/lib/muteActions`);
 const { checkBirthdays } = require(`${ROOT}/dist/birthdays/jobs`);
 const { checkStreamNotifications } = require(`${ROOT}/dist/streaming/jobs`);
@@ -372,7 +369,7 @@ async function emitMessage(raw) {
     if (MUSIC)
       check(
         'music tools check runs and reports',
-        log.some((l) => /Music is on|not installed/.test(l)),
+        log.some((l) => /Music: .*(ready|not installed)/.test(l)),
         log.filter((l) => /usic/.test(l)).join(' | '),
       );
   }
@@ -381,16 +378,16 @@ async function emitMessage(raw) {
   {
     let r = await cmd('kick', { user: IDS.user, options: [opt.user('user', IDS.target)] });
     check('regular member cannot /kick', /permission/i.test(r.text) && !has(r, 'kick'), r.text);
-    r = await cmd('roll', { user: IDS.user, options: [opt.str('notation', '2d6+1')] });
-    check('/roll works for everyone', /\d/.test(r.text) && noErrors(r), r.text + errText(r));
-    await setModuleOn(IDS.guild, 'fun', false);
-    r = await cmd('roll', { user: IDS.user, options: [opt.str('notation', '1d20')] });
+    r = await cmd('tag', { sub: 'list', user: IDS.user });
+    check('/tag list works for everyone', r.replies.length && noErrors(r), r.text + errText(r));
+    await setModuleOn(IDS.guild, 'tags', false);
+    r = await cmd('tag', { sub: 'list', user: IDS.user });
     check(
-      'switching "Dice & fun" off blocks /roll with a clear message',
+      'switching "Custom commands" off blocks /tag with a clear message',
       /turned off/i.test(r.text) && /\/setup/.test(r.text),
       r.text,
     );
-    r = await cmd('roll', { user: IDS.admin, options: [opt.str('notation', '1d20')] });
+    r = await cmd('tag', { sub: 'list', user: IDS.admin });
     check('...for admins too', /turned off/i.test(r.text), r.text);
     r = await cmd('warn', {
       user: IDS.mod,
@@ -401,10 +398,10 @@ async function emitMessage(raw) {
       !/turned off/i.test(r.text),
       r.text,
     );
-    await setModuleOn(IDS.guild, 'fun', true);
-    r = await cmd('8ball', { user: IDS.user, options: [opt.str('question', 'will it work?')] });
+    await setModuleOn(IDS.guild, 'tags', true);
+    r = await cmd('tag', { sub: 'list', user: IDS.user });
     check(
-      'switching it back on restores /8ball',
+      'switching it back on restores /tag',
       !/turned off/i.test(r.text) && r.replies.length > 0,
       r.text,
     );
@@ -423,14 +420,14 @@ async function emitMessage(raw) {
     );
     const optionCount = menus.reduce((n, m) => n + m.options.length, 0);
     check(
-      'opens on the feature map (ephemeral)',
-      /feature map/i.test(d?.embeds?.[0]?.title ?? '') && (d?.flags & 64) === 64,
+      'opens on the setup home screen (ephemeral)',
+      /Server setup/i.test(d?.embeds?.[0]?.title ?? '') && (d?.flags & 64) === 64,
       describe(d),
     );
     const names = fields.map((f) => f.name).join(', ');
     check(
-      'map has Moderation / Community / Games sections',
-      /Moderation/.test(names) && /Community/.test(names) && /Games/.test(names),
+      'home has Moderation / Community / Music & media sections',
+      /Moderation/.test(names) && /Community/.test(names) && /Music & media/.test(names),
       names,
     );
     const { MODULES: ALL_MODULES } = require(`${ROOT}/dist/lib/modules`);
@@ -441,14 +438,16 @@ async function emitMessage(raw) {
         menus.every((m) => m.options.length <= 25),
       `${menus.length} menus, ${optionCount} options`,
     );
-    check(
-      'every feature line is shown on the map (none cut off)',
+    const essentials = (d?.embeds?.[0]?.description ?? '').split('**Start here**\n')[1] ?? '';
+    const listed =
+      essentials.split('\n').length +
       fields
-        .map((f) => f.value)
-        .join('\n')
-        .split('\n').length ===
-        ALL_MODULES.length + 3,
-      `${fields.length} fields`,
+        .filter((f) => !/Needs attention/.test(f.name))
+        .reduce((n, f) => n + f.value.split(' · ').length, 0);
+    check(
+      'every feature is shown on the home screen exactly once (none cut off)',
+      listed === ALL_MODULES.length + 3,
+      `${listed} listed`,
     );
     check(
       'first run shows the welcome + Skip for now',
@@ -456,9 +455,9 @@ async function emitMessage(raw) {
         flattenComponents(setupMsg).some((c) => /Skip for now/.test(c.label ?? '')),
     );
     check(
-      'map flags the missing mod-log channel',
-      /⚠️ 📋 \*\*Mod-log channel\*\*/.test(fields[0].value),
-      fields[0].value.slice(0, 200),
+      'home flags the missing mod-log channel first',
+      /Start here\*\*\n⚠️ 📋 \*\*Mod-log channel\*\*/.test(d?.embeds?.[0]?.description ?? ''),
+      (d?.embeds?.[0]?.description ?? '').slice(0, 200),
     );
 
     r = await click(setupMsg, 'setup:nav:open', {
@@ -472,11 +471,11 @@ async function emitMessage(raw) {
       r.text,
     );
 
-    // Quick start: modlog → automod → permissions
+    // Quick start: modlog → automod → permissions → welcome
     r = await click(setupMsg, 'setup:nav:quick');
     check(
       'Quick start opens step 1: mod-log',
-      /Mod-log channel/.test(r.text) && /step 1 of 3/.test(JSON.stringify(r.replies[0]?.body)),
+      /Mod-log channel/.test(r.text) && /step 1 of 4/.test(JSON.stringify(r.replies[0]?.body)),
       r.text.slice(0, 200),
     );
     r = await click(setupMsg, 'setup:modlog:channel', {
@@ -496,7 +495,7 @@ async function emitMessage(raw) {
     r = await click(setupMsg, 'setup:nav:next');
     check(
       'Next goes to step 2: auto-mod',
-      /Auto-mod/.test(r.text) && /step 2 of 3/.test(JSON.stringify(r.replies[0]?.body)),
+      /Auto-mod/.test(r.text) && /step 2 of 4/.test(JSON.stringify(r.replies[0]?.body)),
       r.text.slice(0, 120),
     );
     r = await click(setupMsg, 'setup:automod:toggle');
@@ -547,6 +546,12 @@ async function emitMessage(raw) {
       'picking moderation roles saves them',
       pr.length === 1 && pr[0].roleId === IDS.rMod && pr[0].scope === 'moderation',
       JSON.stringify(pr),
+    );
+    r = await click(setupMsg, 'setup:nav:next');
+    check(
+      'Next goes to step 4: welcome',
+      /Welcome/.test(r.text) && /step 4 of 4/.test(JSON.stringify(r.replies[0]?.body)),
+      r.text.slice(0, 120),
     );
     r = await click(setupMsg, 'setup:nav:next');
     check(
@@ -652,7 +657,7 @@ async function emitMessage(raw) {
     );
     await click(setupMsg, 'setup:nav:map');
 
-    // Starboard channel, birthdays role, music DJ, maps form
+    // Starboard channel, birthdays role, music DJ
     await click(setupMsg, 'setup:nav:open', { componentType: 3, values: ['starboard'] });
     await click(setupMsg, 'setup:starboard:channel', {
       componentType: 8,
@@ -696,28 +701,78 @@ async function emitMessage(raw) {
     await click(setupMsg, 'setup:music:nodj');
     check('"No DJ role" clears it', (await gc()).musicDjRoleId === null);
     await click(setupMsg, 'setup:nav:map');
-    await click(setupMsg, 'setup:nav:open', { componentType: 3, values: ['maps'] });
+    // Warn punishments form on the mod-log screen
+    await click(setupMsg, 'setup:nav:open', { componentType: 3, values: ['modlog'] });
     rc = baseRaw(3, IDS.admin, setupMsg.channel_id, {
       message: setupMsg,
-      data: { custom_id: 'setup:maps:add', component_type: 2 },
+      data: { custom_id: 'setup:modlog:escalate', component_type: 2 },
     });
-    await dispatch(rc);
+    r = await dispatch(rc);
+    check(
+      '"Warn punishments…" opens a form',
+      r.replies.some((c) => c.body?.type === 9),
+      r.text,
+    );
     r = await submitModal(
       `setup_form:${rc.id}`,
-      { game: 'Valorant', maps: 'Ascent, Bind, Haven\nSplit, ascent' },
+      { timeoutAt: '2', timeoutFor: '1h', kickAt: 'x', banAt: '', days: '30' },
       { message: setupMsg },
     );
-    const pool = await prisma.mapPool.findMany({ where: { game: 'valorant' } });
+    const esc = JSON.parse((await gc()).warnEscalation || '{}');
     check(
-      'map form adds a deduplicated pool',
-      pool.length === 4,
-      `${pool.length} maps; ${r.text.slice(0, 120)}`,
+      'warn punishments save, and a typo is reported instead of guessed',
+      esc.timeoutAt === 2 &&
+        esc.timeoutMinutes === 60 &&
+        esc.kickAt === null &&
+        /Kept the old value/.test(r.text),
+      `${JSON.stringify(esc)} ${r.text.slice(0, 160)}`,
     );
+    // Off again until the moderation tests below have run.
+    await prisma.guildConfig.update({ where: { id: IDS.guild }, data: { warnEscalation: '' } });
     await click(setupMsg, 'setup:nav:map');
+
+    // Starting points: switch a preset on, check it, then put everything back.
+    const before = await gc();
+    r = await click(setupMsg, 'setup:nav:presets');
+    check(
+      '"Starting point" shows the presets',
+      /starting point/i.test(r.text) && /Just moderation/.test(r.text),
+      r.text.slice(0, 160),
+    );
+    r = await click(setupMsg, 'setup:nav:preset:moderation');
+    const afterPreset = await gc();
+    check(
+      '"Just moderation" switches community features off and keeps auto-mod on',
+      !isModuleOn(afterPreset, 'tags') &&
+        !isModuleOn(afterPreset, 'music') &&
+        !afterPreset.xpEnabled &&
+        afterPreset.automodEnabled &&
+        /applied/.test(r.text),
+      r.text.slice(0, 160),
+    );
+    check(
+      'presets keep channels and settings',
+      afterPreset.welcomeChannelId === before.welcomeChannelId &&
+        afterPreset.modLogChannelId === before.modLogChannelId,
+    );
+    await prisma.guildConfig.update({
+      where: { id: IDS.guild },
+      data: {
+        disabledModules: before.disabledModules,
+        automodEnabled: before.automodEnabled,
+        antiRaidEnabled: before.antiRaidEnabled,
+        welcomeEnabled: before.welcomeEnabled,
+        xpEnabled: before.xpEnabled,
+      },
+    });
 
     r = await click(setupMsg, 'setup:nav:open', { componentType: 3, values: ['modlog'] });
     r = await click(setupMsg, 'setup:nav:next');
-    check('Skip on a feature screen returns to the map unchanged', /feature map/i.test(r.text));
+    check(
+      'Skip on a feature screen returns to the home screen',
+      /Server setup/i.test(r.text),
+      r.text.slice(0, 100),
+    );
     r = await click(setupMsg, 'setup:nav:done');
     check(
       'Done saves and shows a summary',
@@ -886,36 +941,49 @@ async function emitMessage(raw) {
       /Test Server/.test(r.text) && noErrors(r),
       r.text.slice(0, 120) + errText(r),
     );
-    r = await cmd('remind', {
-      user: IDS.user,
-      options: [opt.str('time', '1m'), opt.str('message', 'stretch')],
+  }
+
+  heading('Warn punishments');
+  {
+    await prisma.guildConfig.update({
+      where: { id: IDS.guild },
+      data: {
+        warnEscalation: JSON.stringify({ timeoutAt: 2, timeoutMinutes: 60, windowDays: 30 }),
+      },
     });
-    const rem = await prisma.reminder.findFirst({});
-    check('/remind stores a reminder', rem && /stretch/.test(rem.message), r.text);
-    await prisma.reminder.updateMany({ data: { remindAt: new Date(Date.now() - 1000) } });
-    const mark = fake.calls.length;
-    await checkDueReminders(client);
-    await fake.settle();
-    check(
-      'scheduler delivers the reminder',
-      fake
-        .callsSince(mark)
-        .some((c) => c.kind === 'send' && /stretch/.test(JSON.stringify(c.body))),
-    );
-    r = await cmd('poll', {
-      user: IDS.user,
-      options: [opt.str('question', 'Pizza or tacos?'), opt.str('options', 'Pizza, Tacos')],
+    let r = await cmd('warn', {
+      user: IDS.mod,
+      options: [opt.user('user', IDS.user2), opt.str('reason', 'one')],
     });
     check(
-      '/poll posts and adds 2 reactions',
-      r.calls.filter((c) => c.kind === 'react').length === 2 && (await prisma.poll.count()) === 1,
-      r.text + errText(r),
+      'first warn: no automatic punishment yet',
+      !has(r, 'timeout') && !/automatically/.test(r.text),
+      r.text,
     );
-    r = await cmd('poll', {
-      user: IDS.user,
-      options: [opt.str('question', 'x'), opt.str('options', 'only one')],
+    r = await cmd('warn', {
+      user: IDS.mod,
+      options: [opt.user('user', IDS.user2), opt.str('reason', 'two')],
     });
-    check('/poll rejects a single option', /between 2 and 5/.test(r.text), r.text);
+    const auto = await prisma.case.findFirst({ where: { targetId: IDS.user2, type: 'timeout' } });
+    check(
+      'second warn: the bot times them out itself, with its own case',
+      auto &&
+        auto.moderatorId === IDS.bot &&
+        /Automatic: reached 2 warns/.test(auto.reason ?? '') &&
+        /automatically timed out for 1h/.test(r.text),
+      `${r.text} ${JSON.stringify(auto)} ${errText(r)}`,
+    );
+    r = await cmd('warn', {
+      user: IDS.mod,
+      options: [opt.user('user', IDS.user2), opt.str('reason', 'three')],
+    });
+    check(
+      'past the last step, nothing more happens automatically',
+      !/automatically/.test(r.text),
+      r.text,
+    );
+    await prisma.guildConfig.update({ where: { id: IDS.guild }, data: { warnEscalation: '' } });
+    await prisma.case.deleteMany({ where: { targetId: IDS.user2 } });
   }
 
   heading('/config & /lockdown');
@@ -1047,19 +1115,6 @@ async function emitMessage(raw) {
     check('/tag list', /rules/.test(r.text), r.text);
     r = await cmd('tag', { sub: 'delete', user: IDS.user, options: [opt.str('name', 'rules')] });
     check('/tag delete', (await prisma.tag.count()) === 0, r.text);
-    r = await cmd('quote', {
-      sub: 'add',
-      user: IDS.user,
-      options: [opt.str('content', 'It works on my machine'), opt.user('author', IDS.user2)],
-    });
-    r = await cmd('quote', { sub: 'random', user: IDS.user });
-    check('/quote add + random', /my machine/.test(r.text), r.text);
-    const q = await prisma.quote.findFirst({});
-    r = await cmd('quote', { sub: 'delete', user: IDS.user2, options: [opt.int('id', q.id)] });
-    check('only the adder or a mod can delete a quote', (await prisma.quote.count()) === 1, r.text);
-    r = await cmd('quote', { sub: 'list', user: IDS.user });
-    check('/quote list', /#\d/.test(r.text), r.text);
-
     // Reaction roles
     const target = fake.msg(IDS.general, { content: 'React for roles' });
     r = await cmd('reactionrole', {
@@ -1256,317 +1311,177 @@ async function emitMessage(raw) {
     r = await cmd('birthday', { sub: 'remove', user: IDS.user2 });
     check('/birthday remove', (await prisma.birthday.count()) === 0, r.text);
 
-    // Economy
-    await prisma.guildConfig.update({
-      where: { id: IDS.guild },
-      data: { economyEnabled: true, economyDailyAmount: 100 },
-    });
-    r = await cmd('economy', { sub: 'daily', user: IDS.user });
-    r = await cmd('economy', { sub: 'daily', user: IDS.user });
-    const w = await prisma.wallet.findFirst({ where: { userId: IDS.user } });
-    check('/economy daily pays once per day', w.balance === 100, `${w.balance} ${r.text}`);
-    r = await cmd('economy', { sub: 'slots', user: IDS.user, options: [opt.int('bet', 10)] });
-    check(
-      '/economy slots',
-      /[💎⭐🍒🍋🔔]/u.test(r.text) && noErrors(r),
-      r.text.slice(0, 120) + errText(r),
+    // Role menus (buttons and a "pick one" dropdown). Start user2 with neither role.
+    const fd = require('./fakeDiscord.cjs');
+    fd.memberRoles[IDS.user2] = fd.memberRoles[IDS.user2].filter(
+      (x) => x !== IDS.rReward && x !== IDS.rMember,
     );
-    r = await cmd('economy', { sub: 'slots', user: IDS.user, options: [opt.int('bet', 1000000)] });
+    r = await cmd('rolemenu', {
+      options: [
+        opt.str('title', 'Pick roles'),
+        opt.role('role1', IDS.rReward),
+        opt.role('role2', IDS.rMember),
+      ],
+    });
+    const menuSend = sent(r, IDS.general).find((c) =>
+      JSON.stringify(c.body).includes('rolemenu:b:m:'),
+    );
+    check('/rolemenu posts a button menu', menuSend && /posted/.test(r.text), r.text + errText(r));
+    r = await cmd('rolemenu', { options: [opt.str('title', 'x'), opt.role('role1', IDS.rMod)] });
     check(
-      "slots refuses a bet you can't afford",
-      /enough|balance|don't have/i.test(r.text),
+      '/rolemenu refuses a role with moderator permissions',
+      /moderator-level/.test(r.text) && !sent(r).length,
       r.text,
     );
-    r = await cmd('economy', {
-      sub: 'give',
-      user: IDS.admin,
-      options: [opt.user('user', IDS.user2), opt.int('amount', 50)],
-    });
+    r = await cmd('rolemenu', { options: [opt.str('title', 'x'), opt.role('role1', IDS.rHigh)] });
+    check('/rolemenu refuses a role above the bot', !sent(r).length, r.text);
+    const menuMsg = [...fake.messages.values()]
+      .reverse()
+      .find((m) => JSON.stringify(m.components ?? []).includes('rolemenu:b:m:'));
+    r = await click(menuMsg, `rolemenu:b:m:${IDS.rReward}`, { user: IDS.user2 });
     check(
-      '/economy give (mod)',
-      (await prisma.wallet.findFirst({ where: { userId: IDS.user2 } }))?.balance === 50,
-      r.text,
-    );
-    r = await cmd('economy', {
-      sub: 'give',
-      user: IDS.user,
-      options: [opt.user('user', IDS.user), opt.int('amount', 5000)],
-    });
-    check(
-      'members cannot mint credits',
-      (await prisma.wallet.findFirst({ where: { userId: IDS.user } })).balance < 5000,
-      r.text,
-    );
-    r = await cmd('economy', { sub: 'balance', user: IDS.user2 });
-    check('/economy balance', /50/.test(r.text), r.text);
-    r = await cmd('leaderboard', { options: [opt.str('type', 'economy')] });
-    check('/leaderboard economy', r.replies.length && noErrors(r), r.text.slice(0, 120));
-  }
-
-  heading('Games & fun');
-  {
-    let r = await cmd('roll', { user: IDS.user, options: [opt.str('notation', '4d6-2')] });
-    check('/roll 4d6-2', /\d/.test(r.text), r.text);
-    r = await cmd('roll', { user: IDS.user, options: [opt.str('notation', '9999d9999')] });
-    check('/roll refuses absurd dice', !/\d{5,}/.test(r.text), r.text);
-    r = await cmd('coinflip', { user: IDS.user });
-    check('/coinflip', /heads|tails/i.test(r.text), r.text);
-
-    // Trivia import + a real 1-round game
-    const qs = JSON.stringify([{ question: 'What is 2+2?', choices: ['3', '4'], correctIndex: 1 }]);
-    r = await cmd('trivia', {
-      sub: 'import',
-      options: [opt.file('file', 'https://cdn.discordapp.com/attachments/1/2/q.json', qs)],
-    });
-    check(
-      '/trivia import',
-      (await prisma.triviaQuestion.count()) === 1 && /Imported 1/.test(r.text),
+      'clicking a role button gives the role',
+      r.calls.some((c) => c.kind === 'roleAdd' && c.route.endsWith(IDS.rReward)) &&
+        /Added/.test(r.text),
       r.text + errText(r),
     );
-    r = await cmd('trivia', {
-      sub: 'import',
+    r = await click(menuMsg, `rolemenu:b:m:${IDS.rReward}`, { user: IDS.user2 });
+    check(
+      'clicking it again takes the role away',
+      r.calls.some((c) => c.kind === 'roleRemove' && c.route.endsWith(IDS.rReward)) &&
+        /Removed/.test(r.text),
+      r.text + errText(r),
+    );
+    r = await cmd('rolemenu', {
       options: [
-        opt.file(
-          'file',
-          'https://cdn.discordapp.com/attachments/1/2/bad.json',
-          '[{"question":"x","choices":["a"],"correctIndex":3}]',
-        ),
+        opt.str('title', 'One only'),
+        opt.role('role1', IDS.rReward),
+        opt.role('role2', IDS.rMember),
+        opt.str('style', 'dropdown'),
+        opt.bool('pick_one', true),
       ],
     });
-    check('/trivia import rejects invalid questions', /Could not parse/.test(r.text), r.text);
-    await prisma.guildConfig.update({ where: { id: IDS.guild }, data: { economyEnabled: false } });
-    const startMark = fake.calls.length;
-    const pStart = cmd('trivia', { sub: 'start', user: IDS.user, options: [opt.int('rounds', 1)] });
-    await new Promise((res) => setTimeout(res, 800));
-    const qMsgCall = fake
-      .callsSince(startMark)
-      .find((c) => c.kind === 'send' && JSON.stringify(c.body).includes('trivia_answer'));
-    check('/trivia start posts a question with answer buttons', Boolean(qMsgCall));
-    r = await cmd('trivia', { sub: 'start', user: IDS.user2 });
-    check('only one trivia game per channel', /already running/.test(r.text), r.text);
-    out('    (waiting 20s for the trivia round to end…)');
-    await new Promise((res) => setTimeout(res, 21_000));
-    await fake.settle();
-    const after = fake.callsSince(startMark);
+    const ddMsg = [...fake.messages.values()]
+      .reverse()
+      .find((m) => JSON.stringify(m.components ?? []).includes('rolemenu:d:s'));
+    check('/rolemenu style:Dropdown posts a dropdown', Boolean(ddMsg), r.text + errText(r));
+    await click(ddMsg, 'rolemenu:d:s', {
+      user: IDS.user2,
+      componentType: 3,
+      values: [IDS.rReward],
+    });
+    r = await click(ddMsg, 'rolemenu:d:s', {
+      user: IDS.user2,
+      componentType: 3,
+      values: [IDS.rMember],
+    });
     check(
-      'round ends with the answer and a results post',
-      after.some(
-        (c) =>
-          c.kind === 'send' && /Trivia ended|Trivia results|Correct/.test(JSON.stringify(c.body)),
-      ),
-      after
-        .filter((c) => c.kind === 'send')
-        .map((c) => describe(c.body))
-        .join(' | ')
-        .slice(0, 300),
+      'in a "pick one" menu, picking another role swaps the old one out',
+      r.calls.some((c) => c.kind === 'roleAdd' && c.route.endsWith(IDS.rMember)) &&
+        r.calls.some((c) => c.kind === 'roleRemove' && c.route.endsWith(IDS.rReward)),
+      r.text + errText(r),
     );
-    await pStart;
-    takeLog();
-
-    // LFG with buttons
-    r = await cmd('lfg', {
-      user: IDS.user,
-      options: [opt.str('game', 'Valheim'), opt.int('size', 2)],
-    });
-    const lfgMsg = r.original;
-    const join = flattenComponents(lfgMsg).find((c) => c.custom_id?.startsWith('lfg_join'));
-    check('/lfg posts with Join/Leave/Close buttons', Boolean(join), r.text);
-    r = await click(lfgMsg, join.custom_id, { user: IDS.user2 });
-    const post = await prisma.lfgPost.findFirst({});
+    await setModuleOn(IDS.guild, 'reactionroles', false);
+    r = await click(menuMsg, `rolemenu:b:m:${IDS.rReward}`, { user: IDS.user2 });
     check(
-      'joining fills the group and closes it',
-      post.status !== 'open',
-      `${post.status} ${r.text}` + errText(r),
-    );
-    r = await click(lfgMsg, join.custom_id.replace('lfg_join', 'lfg_close'), { user: IDS.user2 });
-    check('only the host can close a group', /Only the host/.test(r.text), r.text);
-
-    // Tournament
-    await cmd('tournament', {
-      sub: 'create',
-      user: IDS.user,
-      options: [opt.str('name', 'Friday Cup')],
-    });
-    for (const u of [IDS.user, IDS.user2, IDS.mod])
-      await cmd('tournament', { sub: 'join', user: u, options: [opt.str('name', 'Friday Cup')] });
-    r = await cmd('tournament', {
-      sub: 'start',
-      user: IDS.user,
-      options: [opt.str('name', 'Friday Cup')],
-    });
-    check(
-      '/tournament start builds a bracket (3 players, one bye)',
-      /Round 1|bye/i.test(r.text) && noErrors(r),
-      r.text.slice(0, 200) + errText(r),
-    );
-    r = await cmd('tournament', {
-      sub: 'view',
-      user: IDS.user,
-      options: [opt.str('name', 'Friday Cup')],
-    });
-    check('/tournament view', r.replies.length && noErrors(r), r.text.slice(0, 120));
-    const t = await prisma.tournament.findFirst({});
-    const bracket = JSON.parse(t.bracket);
-    const m1 = bracket[0].find((m) => m.player2);
-    r = await cmd('tournament', {
-      sub: 'report',
-      user: IDS.user,
-      options: [opt.str('name', 'Friday Cup'), opt.user('winner', m1.player1)],
-    });
-    check(
-      '/tournament report advances the winner',
-      r.replies.length && noErrors(r) && !/not in|isn't/i.test(r.text),
-      r.text.slice(0, 200) + errText(r),
-    );
-
-    // Maps
-    r = await cmd('map', {
-      sub: 'add',
-      user: IDS.user,
-      options: [opt.str('game', 'CS2'), opt.str('maps', 'Mirage, Inferno')],
-    });
-    check('/map add is moderators-only', /Only moderators/.test(r.text), r.text);
-    r = await cmd('map', {
-      sub: 'add',
-      user: IDS.mod,
-      options: [opt.str('game', 'CS2'), opt.str('maps', 'Mirage, Inferno, Nuke, Anubis, mirage')],
-    });
-    check(
-      '/map add (mod) dedupes',
-      (await prisma.mapPool.count({ where: { game: 'cs2' } })) === 4,
+      'a switched-off module stops old menus too',
+      /switched off/.test(r.text) && !has(r, 'roleAdd'),
       r.text,
     );
-    r = await cmd('map', { sub: 'list', user: IDS.user });
-    check('/map list shows every game', /cs2/.test(r.text) && /valorant/.test(r.text), r.text);
-    r = await cmd('map', {
-      sub: 'random',
-      user: IDS.user,
-      options: [opt.str('game', 'cs2'), opt.int('count', 2)],
-    });
-    check('/map random picks 2 distinct maps', /1\.\*\* \w+ +\*\*2\.\*\* \w+/.test(r.text), r.text);
-    r = await cmd('map', {
-      sub: 'vote',
-      user: IDS.user,
-      options: [opt.str('game', 'CS2'), opt.int('choices', 3), opt.int('hours', 2)],
-    });
-    const poll = r.replies[0]?.body?.data?.poll;
+    await setModuleOn(IDS.guild, 'reactionroles', true);
+
+    // /embed: a form, then a styled message; editing it later
+    r = await cmd('embed', {});
     check(
-      '/map vote opens a native Discord poll with 3 maps for 2 hours',
-      poll && poll.answers.length === 3 && poll.duration === 2,
-      JSON.stringify(poll ?? r.text).slice(0, 200),
-    );
-    r = await cmd('map', {
-      sub: 'remove',
-      user: IDS.mod,
-      options: [opt.str('game', 'cs2'), opt.str('map', 'NUKE')],
-    });
-    check(
-      '/map remove (case-insensitive)',
-      (await prisma.mapPool.count({ where: { game: 'cs2' } })) === 3,
+      '/embed opens a form',
+      r.replies.some((c) => c.body?.type === 9),
       r.text,
     );
-    r = await cmd('map', { sub: 'vote', user: IDS.user, options: [opt.str('game', 'zelda')] });
-    check('/map vote on an empty pool explains', /at least 2 maps/.test(r.text), r.text);
-
-    // Game servers / stats / streams / activity roles (no API keys configured)
-    r = await cmd('gameserver', {
-      user: IDS.user,
-      options: [opt.str('type', 'minecraft'), opt.str('host', '127.0.0.1'), opt.int('port', 1)],
+    let s2 = await submitModal(`embed_form:${r.raw.id}`, {
+      title: 'Rules',
+      description: 'Be kind. @everyone',
+      color: 'nope',
+      image: '',
+      footer: '',
     });
     check(
-      '/gameserver reports an unreachable server gracefully',
-      r.replies.length && !/went wrong/.test(r.text),
-      r.text.slice(0, 160) + errText(r),
+      '/embed refuses a bad colour and posts nothing',
+      /Colour/.test(s2.text) && !sent(s2).length,
+      s2.text,
     );
-    r = await cmd('gamestats', {
-      sub: 'steam',
-      user: IDS.user,
-      options: [opt.str('username', 'gaben')],
+    r = await cmd('embed', {});
+    s2 = await submitModal(`embed_form:${r.raw.id}`, {
+      title: 'Rules',
+      description: 'Be kind. @everyone',
+      color: 'red',
+      image: '',
+      footer: 'Updated weekly',
     });
-    check('/gamestats without a key says "not configured"', /configured|key/i.test(r.text), r.text);
-    r = await cmd('streamwatch', {
-      sub: 'add',
+    const emb = sent(s2, IDS.general)[0];
+    check(
+      '/embed posts the styled message without pinging anyone',
+      emb?.body?.embeds?.[0]?.title === 'Rules' &&
+        emb.body.embeds[0].color === 0xed4245 &&
+        (emb.body.allowed_mentions?.parse ?? []).length === 0,
+      JSON.stringify(emb?.body).slice(0, 200) + s2.text,
+    );
+    const embMsg = [...fake.messages.values()]
+      .reverse()
+      .find((m) => m.embeds?.[0]?.title === 'Rules');
+    r = await cmd('embed', {
       options: [
-        opt.str('platform', 'twitch'),
-        opt.str('channel_name', 'somestreamer'),
-        opt.chan('post_in', IDS.general),
+        opt.str('edit', `https://discord.com/channels/${IDS.guild}/${IDS.general}/${embMsg?.id}`),
       ],
     });
-    r = await cmd('streamwatch', { sub: 'list' });
-    check('/streamwatch add + list', /somestreamer/.test(r.text), r.text);
+    s2 = await submitModal(`embed_form:${r.raw.id}`, {
+      title: 'Rules v2',
+      description: 'Be kind.',
+      color: '',
+      image: '',
+      footer: '',
+    });
+    check(
+      '/embed edit changes a message the bot posted',
+      has(s2, 'edit') || /updated/.test(s2.text),
+      s2.text + errText(s2),
+    );
     takeLog();
-    await checkStreamNotifications(client);
-    check('stream polling without keys fails closed (no crash)', badLog(takeLog()).length === 0);
-    r = await cmd('streamwatch', {
-      sub: 'remove',
-      options: [opt.str('platform', 'twitch'), opt.str('channel_name', 'somestreamer')],
-    });
-    check('/streamwatch remove', (await prisma.streamNotification.count()) === 0, r.text);
-    r = await cmd('activityrole', {
-      sub: 'add',
-      options: [opt.str('game_name', 'Minecraft'), opt.role('role', IDS.rReward)],
-    });
-    r = await cmd('activityrole', { sub: 'list' });
-    check('/activityrole add + list', /minecraft/i.test(r.text), r.text);
-    r = await cmd('activityrole', { sub: 'remove', options: [opt.str('game_name', 'Minecraft')] });
-    check('/activityrole remove', (await prisma.voiceActivityRole.count()) === 0, r.text);
   }
 
-  heading('Group jams');
+  heading('Music');
   {
-    let r = await cmd('jam', { user: IDS.user });
-    const inv = r.calls.find((c) => c.kind === 'invite');
-    check(
-      '/jam creates a Watch Together invite in your voice channel',
-      inv &&
-        inv.body.target_type === 2 &&
-        inv.body.target_application_id === '880218394199220334' &&
-        inv.route.includes(IDS.voice),
-      JSON.stringify(inv?.body) + r.text,
-    );
-    check(
-      '/jam replies with a link button',
-      /discord\.gg\/jamAbC123/.test(JSON.stringify(r.replies[0]?.body)),
-      r.text,
-    );
-    r = await cmd('jam', { user: IDS.user2 });
-    check(
-      '/jam outside voice tells you to join one',
-      /Join a voice channel/.test(r.text) && !r.calls.some((c) => c.kind === 'invite'),
-      r.text,
-    );
-    r = await cmd('music', {
-      sub: 'play',
-      user: IDS.user,
-      options: [opt.str('query', 'lofi beats')],
-    });
+    let r = await cmd('play', { user: IDS.user, options: [opt.str('song', 'lofi beats')] });
     if (!MUSIC) {
       check(
-        '/music while the host has music off explains and points to /jam',
-        /isn't turned on/.test(r.text) && /\/jam/.test(r.text),
+        '/play while the host has music off says so',
+        /turned music off \(ENABLE_MUSIC=false\)/.test(r.text),
         r.text,
       );
     } else {
+      r = await cmd('play', { user: IDS.user2, options: [opt.str('song', 'lofi')] });
+      check('/play outside voice', /Join a voice channel/.test(r.text), r.text);
+      r = await cmd('play', {
+        user: IDS.user,
+        options: [opt.str('song', 'http://192.168.1.1/admin')],
+      });
       check(
-        '/music play with tools missing explains instead of crashing',
-        r.replies.length && !/went wrong/i.test(r.text),
+        '/play refuses unsupported links (never fetches them)',
+        /isn't supported/.test(r.text) && noErrors(r),
         r.text + errText(r),
       );
-      r = await cmd('music', { sub: 'play', user: IDS.user2, options: [opt.str('query', 'lofi')] });
-      check('/music play outside voice', /Join a voice channel/.test(r.text), r.text);
-      r = await cmd('music', {
-        sub: 'play',
-        user: IDS.user,
-        options: [opt.str('query', 'http://192.168.1.1/admin')],
-      });
-      check('/music refuses non-YouTube links', /Only YouTube links/.test(r.text), r.text);
-      r = await cmd('music', { sub: 'skip', user: IDS.user });
-      check('/music skip with nothing playing', /Nothing's playing/.test(r.text), r.text);
+      r = await cmd('skip', { user: IDS.user });
+      check('/skip with nothing playing', /Nothing's playing/.test(r.text), r.text);
+      r = await cmd('music', { sub: 'volume', user: IDS.user, options: [opt.int('percent', 50)] });
+      check(
+        '/music volume with nothing playing',
+        /Nothing's playing/.test(r.text),
+        r.text + errText(r),
+      );
+      await setModuleOn(IDS.guild, 'music', false);
+      r = await cmd('play', { user: IDS.user, options: [opt.str('song', 'lofi')] });
+      check('switching Music off blocks /play', /turned off on this server/.test(r.text), r.text);
+      await setModuleOn(IDS.guild, 'music', true);
     }
-    await setModuleOn(IDS.guild, 'music', false);
-    r = await cmd('jam', { user: IDS.user });
-    check('switching Music off blocks /jam and /music', /turned off/.test(r.text), r.text);
-    await setModuleOn(IDS.guild, 'music', true);
   }
 
   heading('Scheduler');
@@ -1593,35 +1508,11 @@ async function emitMessage(raw) {
 
   heading('Gap fixes');
   {
-    // 1. Legacy ! commands can be switched on from /setup
     let r = await cmd('setup', { user: IDS.admin });
     const sm = r.original;
-    await click(sm, 'setup:nav:open', { componentType: 3, values: ['prefix'] });
-    r = await click(sm, 'setup:prefix:toggle');
-    check(
-      '/setup → Legacy ! commands switch turns them on',
-      (await gc()).prefixCommandsOn === true,
-      r.text.slice(0, 120),
-    );
-    const pc = baseRaw(3, IDS.admin, sm.channel_id, {
-      message: sm,
-      data: { custom_id: 'setup:prefix:change', component_type: 2 },
-    });
-    await dispatch(pc);
-    r = await submitModal(`setup_form:${pc.id}`, { prefix: '?' }, { message: sm });
-    check('prefix can be changed from /setup', (await gc()).prefix === '?', r.text.slice(0, 120));
-    const before = await prisma.case.count();
-    const pm = userMessage(IDS.mod, `?warn <@${IDS.user2}> testing prefix`);
-    pm.mentions = [USERS[IDS.user2]];
-    let e = await emitMessage(pm);
-    check(
-      '?warn then works and creates a case',
-      (await prisma.case.count()) === before + 1,
-      e.log.join(' | ').slice(0, 200),
-    );
+    let e;
 
     // 2. Message text in logs: opt-in switch + retention that really removes it
-    await click(sm, 'setup:nav:map');
     await click(sm, 'setup:nav:open', { componentType: 3, values: ['automod'] });
     check('message text is off by default', (await gc()).logMessageContent === false);
     await click(sm, 'setup:automod:keeptext');
@@ -2475,7 +2366,7 @@ async function emitMessage(raw) {
       res.status === 200 &&
         /Moderation/.test(html) &&
         /Community/.test(html) &&
-        /Games &amp; fun/.test(html),
+        /Music &amp; media/.test(html),
       `${res.status}`,
     );
     check(
@@ -2487,24 +2378,24 @@ async function emitMessage(raw) {
     );
     const csrf = (html.match(/name="csrf" value="([^"]+)"/) || [])[1];
 
-    const triviaBefore = await isModuleEnabledForGuild(IDS.guild, 'trivia');
-    res = await post('/toggle/trivia', cookie, { csrf: 'forged' });
+    const tagsBefore = await isModuleEnabledForGuild(IDS.guild, 'tags');
+    res = await post('/toggle/tags', cookie, { csrf: 'forged' });
     check(
       'a form without the right CSRF token is refused',
-      res.status === 403 && (await isModuleEnabledForGuild(IDS.guild, 'trivia')) === triviaBefore,
+      res.status === 403 && (await isModuleEnabledForGuild(IDS.guild, 'tags')) === tagsBefore,
     );
-    res = await post('/toggle/trivia', cookie, { csrf });
+    res = await post('/toggle/tags', cookie, { csrf });
     check(
       'a feature can be switched off and on',
-      res.status === 303 && (await isModuleEnabledForGuild(IDS.guild, 'trivia')) === !triviaBefore,
+      res.status === 303 && (await isModuleEnabledForGuild(IDS.guild, 'tags')) === !tagsBefore,
     );
-    d = await cmd('trivia', { sub: 'start', user: IDS.user });
+    d = await cmd('tag', { sub: 'list', user: IDS.user });
     check(
       '...and Discord sees the change straight away',
-      triviaBefore ? /off/i.test(d.text) : true,
+      tagsBefore ? /off/i.test(d.text) : true,
       d.text,
     );
-    await post('/toggle/trivia', cookie, { csrf });
+    await post('/toggle/tags', cookie, { csrf });
 
     const modlogBefore = (await gcNow()).modLogChannelId;
     res = await post('/f/modlog', cookie, { csrf, modLogChannelId: '123456789012345678' });
@@ -2661,7 +2552,11 @@ async function emitMessage(raw) {
     a = await cmd('addons', {
       sub: 'add',
       user: IDS.user,
-      options: [opt.str('type', 'epic_free'), opt.chan('channel', IDS.general)],
+      options: [
+        opt.str('type', 'rss'),
+        opt.chan('channel', IDS.general),
+        opt.str('target', 'https://example.com/feed'),
+      ],
     });
     check('regular members cannot add add-ons', /permission/i.test(a.text));
     a = await cmd('addons', {
