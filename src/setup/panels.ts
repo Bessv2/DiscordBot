@@ -1,3 +1,11 @@
+import { parseDuration } from '../lib/duration';
+import {
+  describeEscalation,
+  escalationFromForm,
+  formatMinutes,
+  isEscalationOn,
+  parseEscalation,
+} from '../lib/warnEscalation';
 import { musicAvailable } from '../music/check';
 // One screen per feature in the /setup wizard. Each panel says what the
 // feature is for (principle #7), shows its current settings, and offers
@@ -251,14 +259,23 @@ const panels: Record<PanelId, Panel> = {
         'Every warn, kick, ban, timeout, mute and auto-mod action is posted here, with who did it and why. ' +
           "It's your server's record for settling disputes later. Pick a channel only staff can see.",
         null,
-      ).addFields({
-        name: 'Current channel',
-        value: ctx.gc.modLogChannelId ? `<#${ctx.gc.modLogChannelId}>` : 'not set',
-      });
+      ).addFields(
+        {
+          name: 'Current channel',
+          value: ctx.gc.modLogChannelId ? `<#${ctx.gc.modLogChannelId}>` : 'not set',
+        },
+        {
+          name: '⚖️ Warn punishments',
+          value:
+            describeEscalation(parseEscalation(ctx.gc.warnEscalation)) +
+            '\nOptional: the bot times out, kicks or bans someone automatically once their warns reach a number you choose.',
+        },
+      );
       return {
         embed,
         rows: [
           channelPicker('modlog', 'channel', 'Pick the mod-log channel', ctx.gc.modLogChannelId),
+          row(button('modlog', 'escalate', 'Warn punishments…')),
         ],
       };
     },
@@ -266,6 +283,59 @@ const panels: Record<PanelId, Panel> = {
       if (action === 'channel' && i.isChannelSelectMenu()) {
         await update(ctx, { modLogChannelId: i.values[0] });
         return { notice: `Mod-log set to <#${i.values[0]}>.` };
+      }
+      if (action === 'escalate') {
+        const cur = parseEscalation(ctx.gc.warnEscalation);
+        const sub = await askForm(i, 'Warn punishments (blank = off)', [
+          {
+            id: 'timeoutAt',
+            label: 'Time out after this many warns',
+            value: String(cur.timeoutAt ?? ''),
+            max: 2,
+          },
+          {
+            id: 'timeoutFor',
+            label: 'Timeout length (e.g. 1h, 1d)',
+            value: formatMinutes(cur.timeoutMinutes),
+            max: 10,
+          },
+          {
+            id: 'kickAt',
+            label: 'Kick after this many warns',
+            value: String(cur.kickAt ?? ''),
+            max: 2,
+          },
+          {
+            id: 'banAt',
+            label: 'Ban after this many warns',
+            value: String(cur.banAt ?? ''),
+            max: 2,
+          },
+          {
+            id: 'days',
+            label: 'Only count warns from the last N days',
+            value: String(cur.windowDays ?? ''),
+            max: 4,
+          },
+        ]);
+        if (!sub) return { modal: null };
+        const get = (id: string) => sub.fields.getTextInputValue(id);
+        const { config: next, rejected } = escalationFromForm(
+          {
+            timeoutAt: get('timeoutAt'),
+            timeoutFor: get('timeoutFor'),
+            kickAt: get('kickAt'),
+            banAt: get('banAt'),
+            days: get('days'),
+          },
+          cur,
+          parseDuration,
+        );
+        await update(ctx, { warnEscalation: isEscalationOn(next) ? JSON.stringify(next) : '' });
+        return {
+          modal: sub,
+          notice: `Warn punishments: ${describeEscalation(next)}.${keptNote(rejected)}`,
+        };
       }
       return {};
     },
@@ -964,11 +1034,12 @@ const panels: Record<PanelId, Panel> = {
 
   reactionroles: simplePanel(
     'reactionroles',
-    '🎭 Reaction roles',
-    'Members give themselves roles by reacting to a message, e.g. 🎮 for a Gamers role or 🔔 for announcements.',
+    '🎭 Role menus',
+    'Members give themselves roles by clicking, e.g. pronouns, games they play, or which pings they want.',
     [
-      'Post the message you want people to react to.',
-      'Run `/reactionrole create` with its message ID, the emoji, and the role.',
+      '`/rolemenu title:Pick your games role1:@Minecraft role2:@Valorant` posts a menu of buttons. Add `style:Dropdown` for a list, or `pick_one:True` so members can only have one.',
+      "Roles must be below the bot's role, and roles with moderator permissions are refused.",
+      'Prefer emoji reactions? `/reactionrole create` still works.',
     ],
   ),
   tags: simplePanel(
@@ -1404,6 +1475,7 @@ const panels: Record<PanelId, Panel> = {
     [
       '`/announce send channel:#news message:... in:2h repeat:weekly`',
       '`/announce list` and `/announce cancel`',
+      '`/embed` opens a form for a styled message (title, text, colour, image) the bot posts, e.g. your rules. `/embed edit:<message link>` changes one later.',
     ],
   ),
 };

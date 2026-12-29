@@ -43,6 +43,10 @@ model GuildConfig {
   // AI_TRIAGE_* settings and Message Content.
   aiTriageEnabled   Boolean @default(false)
   aiTriageChannelId String?
+
+  // Automatic timeout/kick/ban when warns pile up; JSON, see src/lib/warnEscalation.ts.
+  // Empty means off.
+  warnEscalation String @default("")
   contentRetainDays Int     @default(30)
 
   // Legacy prefix commands: removed in 2.0, columns kept (forward-only migrations).

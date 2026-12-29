@@ -12,6 +12,7 @@ import { VERIFY_BUTTON, verify } from '../features/joinRoles';
 import { handleNetworkBanButton } from '../features/banNetwork';
 import { handleTriageButton } from '../features/aiTriage';
 import { handleMusicButton } from '../music/control';
+import { handleRoleMenu } from '../features/roleMenus';
 
 // Buttons on messages the bot posted for a feature. Each handler checks its
 // own module switch, since buttons outlive the command that posted them.
@@ -43,6 +44,7 @@ const BUTTONS: {
   },
   { match: (id) => id === VERIFY_BUTTON, run: (i) => verify(i) },
   { match: (id) => id.startsWith('music:'), run: (i) => handleMusicButton(i) },
+  { match: (id) => id.startsWith('rolemenu:'), run: (i) => handleRoleMenu(i) },
 ];
 
 export async function interactionCreate(interaction: Interaction): Promise<void> {
@@ -73,6 +75,21 @@ export async function interactionCreate(interaction: Interaction): Promise<void>
       });
       return;
     }
+  }
+
+  if (
+    interaction.isStringSelectMenu() &&
+    interaction.inCachedGuild() &&
+    interaction.customId.startsWith('rolemenu:')
+  ) {
+    await handleRoleMenu(interaction).catch(async (err) => {
+      logger.error(`Role menu threw: ${(err as Error).stack ?? err}`);
+      if (!interaction.replied && !interaction.deferred)
+        await interaction
+          .reply({ content: 'Something went wrong.', ephemeral: true })
+          .catch(() => undefined);
+    });
+    return;
   }
 
   if (interaction.isModalSubmit() && interaction.customId.startsWith('appeal_submit:')) {

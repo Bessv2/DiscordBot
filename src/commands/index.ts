@@ -21,6 +21,8 @@ import { welcomeCommand } from './setup/welcome';
 import { birthdayCommand } from './fun/birthday';
 import { streamwatchCommand } from './fun/streamwatch';
 import { musicCommand } from './music/music';
+import { rolemenuCommand } from './community/rolemenu';
+import { embedCommand } from './community/embed';
 import { playCommand } from './music/play';
 import { skipCommand } from './music/skip';
 import { stopCommand } from './music/stop';
@@ -74,6 +76,8 @@ export const commands: Command[] = [
   queueCommand,
   nowPlayingCommand,
   musicCommand,
+  rolemenuCommand,
+  embedCommand,
   purgeCommand,
   slowmodeCommand,
   lockCommand,
