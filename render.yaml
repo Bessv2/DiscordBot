@@ -1,0 +1,25 @@
+# Render Blueprint: what the "Deploy to Render" button in the README sets up.
+# The person deploying only fills in the bot token on Render's web page; see
+# docs/ONLINE.md. Fields: https://render.com/docs/blueprint-spec
+services:
+  # A background worker, not a web service: the bot only connects out to
+  # Discord, so it gets no public address. (Render's free plan doesn't offer
+  # workers or disks, and its free web services go to sleep, which would take
+  # the bot offline.)
+  - type: worker
+    name: discord-mod-bot
+    runtime: image
+    image:
+      url: ghcr.io/bessv2/discordbot:latest
+    plan: 0.5c-512mb # the smallest paid size
+    # The database and backups. Without this disk every update would wipe them.
+    disk:
+      name: bot-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      # sync: false = Render asks for it in the browser; it's never in this file.
+      # Leave optional settings out of here: Render would reset them to this
+      # file's values, undoing what the host set on the Environment page.
+      - key: DISCORD_TOKEN
+        sync: false

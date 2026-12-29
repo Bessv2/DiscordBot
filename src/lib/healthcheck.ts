@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { prisma } from './db';
-import { config } from '../config';
+import { config, onlineHost } from '../config';
 import { logger } from './logger';
+import { railwayStorageMissing } from './onlineHost';
 
 /**
  * Runs before the bot attempts to log in, so failures come with a specific
@@ -37,6 +38,13 @@ function checkWritableDataDir(): void {
         'If running bare Node, check the directory permissions.',
     );
     process.exit(1);
+  }
+
+  if (railwayStorageMissing(onlineHost, config.RAILWAY_VOLUME_MOUNT_PATH, dir)) {
+    logger.warn(
+      `No storage volume on "${dir}": the bot works, but every update or redeploy will wipe its settings and case history.`,
+      `On Railway, right-click the bot's service → Attach Volume, set the mount path to ${dir}, then deploy.`,
+    );
   }
 }
 

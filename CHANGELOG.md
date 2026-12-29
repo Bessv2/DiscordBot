@@ -15,6 +15,8 @@ A focused community bot: features nobody needs are gone, `/setup` is shorter, an
 - **`/embed`**: a form for a styled message the bot posts (rules, info), and `edit:` to change it later.
 - **Always-on hosting comes first in the README**: where to run the bot so it's online 24/7 with nobody logged in, and how its data is kept.
 
+- **Run it fully online**, set up from a web browser with nothing installed and no commands ([`docs/ONLINE.md`](./docs/ONLINE.md)): a **Deploy to Render** button that asks only for the bot token, or Railway. The README now opens with the three ways to run the bot side by side: online, Docker, without Docker. On those hosts, error messages name the page where the setting is changed instead of `.env`, and the bot warns if Railway has no storage attached.
+
 **Removed** (their data stays in the database, untouched, in case you want it later)
 - Gimmicks: economy and slots, trivia, `/roll`, `/coinflip`, `/8ball`, `/quote`.
 - Game add-ons: `/gameserver`, `/gamestats` (Steam, Riot), `/lfg`, `/tournament`, `/map`, `/activityrole`; add-on types Steam news, Epic free games and game-server alerts (existing ones stop and say so in `/addons list`; a Steam game's news has an RSS feed you can add instead).
@@ -32,6 +34,8 @@ A focused community bot: features nobody needs are gone, `/setup` is shorter, an
 **Database:** one new migration, `add_warn_escalation`, which adds one column. It runs by itself on start.
 
 **Fixed**
+- The Docker image crashed at startup (`Environment variable not found: DATABASE_URL`) when it was given only a bot token and no `.env` file, as online hosts do. It now uses the normal database location.
+- Railway refused to build the bot because of a `VOLUME` line in the `Dockerfile`; it's gone. Docker Compose is unaffected. If you start the image with plain `docker run`, keep your `-v ...:/app/data`: without it the data is deleted with the container.
 - On Windows with Node.js 24, `npm run setup`, `npm run update-bot` and `start-bot.cmd` no longer print a "[DEP0190] DeprecationWarning ... shell option true" message. It was harmless (the launcher only passes fixed words to npm), but alarming; npm is now run directly with the same Node, without a shell.
 - `npm run update-bot` no longer stops at the backup when `.env` has no bot token yet; it makes a plain copy of the database instead.
 
