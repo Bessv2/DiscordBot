@@ -2,6 +2,28 @@
 
 Docker is the easiest way to run the bot (see the [README](../README.md#setup-step-by-step)), but you don't need it. This guide runs the same bot straight on **Windows, macOS, Linux or a Raspberry Pi** with only [Node.js](https://nodejs.org) installed. It's a good fit when Docker won't install (older Windows, no virtualization, a locked-down work machine), when a Pi or small VPS is short on memory or disk, or when you simply prefer not to run Docker.
 
+## Linux server or Raspberry Pi: the one-command installer (24/7)
+
+On **Debian, Ubuntu or Raspberry Pi OS** (a Pi, an old laptop, a home server or a rented VPS), this is the easiest way to run the bot around the clock. The installer sets it up as a system service, so it **starts when the machine boots, with nobody logged in**, restarts itself if it crashes, and keeps its database in `/opt/discord-mod-bot/data`. As root (put `sudo` in front, or run `sudo -i` first):
+
+```bash
+apt-get update && apt-get install -y git
+```
+
+```bash
+git clone https://github.com/Bessv2/DiscordBot.git /opt/discord-mod-bot
+```
+
+```bash
+bash /opt/discord-mod-bot/deploy/install-linux.sh
+```
+
+It asks for your bot token, then installs Node.js, ffmpeg and yt-dlp (for music), builds the bot, starts the service and shows the first lines of its log, with the invite link. Put `MUSIC=no` in front of `bash` to leave music out, or `DASHBOARD=lan` to reach the [web dashboard](../README.md#web-dashboard) from your home network. **Running the same last command again updates the bot** (it makes a backup first).
+
+Everyday commands: `systemctl status discord-mod-bot` (is it running?), `journalctl -u discord-mod-bot -f` (its log; Ctrl+C to stop watching), `systemctl restart discord-mod-bot` (after editing `/opt/discord-mod-bot/.env`).
+
+The rest of this guide is the manual way, for Windows, macOS, or if you'd rather do each step yourself.
+
 What's the same: every feature, the `.env` file, the `data` folder, `/setup`, automatic database upgrades on start, daily backups.
 
 What's different:
@@ -11,7 +33,7 @@ What's different:
 | You install                      | Docker                               | Node.js 22.12 or newer                       |
 | Updating                         | `docker compose pull` (or automatic) | `npm run update-bot` (or a new ZIP)          |
 | Restarts after a crash or reboot | Docker does it                       | pm2, systemd, or your Startup folder (below) |
-| Music (`/music`)                 | the `music` image has everything     | install ffmpeg and yt-dlp yourself           |
+| Music                            | included in the image                | install ffmpeg and yt-dlp yourself           |
 | Disk space                       | the image                            | about 310 MB in the bot folder               |
 | Memory                           | 60–100 MB idle                       | the same (no Docker running underneath)      |
 
@@ -161,9 +183,9 @@ Compare `.env.example` with your `.env` now and then: new optional settings appe
 
 **Going back:** stop the bot, check out or download the older version, copy the backup from before the update over `data/bot.db` (see [`BACKUP.md`](./BACKUP.md)), run `npm run setup`, start.
 
-## Music (`/music`)
+## Music
 
-Docker users get the tools in the `music` image; without Docker, install them yourself so `ffmpeg` and `yt-dlp` work in a terminal:
+Docker users and the Linux installer get these tools automatically; otherwise install them yourself so `ffmpeg` and `yt-dlp` work in a terminal:
 
 - **Windows:** `winget install Gyan.FFmpeg yt-dlp.yt-dlp`, then open a new terminal.
 - **Mac:** `brew install ffmpeg yt-dlp` ([Homebrew](https://brew.sh)).
@@ -175,7 +197,7 @@ Docker users get the tools in the `music` image; without Docker, install them yo
   sudo chmod a+rx /usr/local/bin/yt-dlp
   ```
 
-Then set `ENABLE_MUSIC=true` in `.env` and restart. The log should say `Music is on: ffmpeg and yt-dlp found.` On each start the bot runs `yt-dlp -U` to keep it current (only with music on; `MUSIC_AUTO_UPDATE=false` turns that off). That only works for yt-dlp's own download; if you installed it with winget, brew or pip, update it the same way from time to time. Read the README's [Music and watch parties](../README.md#music-and-watch-parties) first: streaming YouTube through a bot is against YouTube's Terms of Service.
+Then restart the bot (music is on unless `.env` says `ENABLE_MUSIC=false`). The log should say music is ready. On each start the bot runs `yt-dlp -U` to keep it current (`MUSIC_AUTO_UPDATE=false` turns that off). That only works for yt-dlp's own download; if you installed it with winget, brew or pip, update it the same way from time to time. Read the README's [Music](../README.md#music) section, including what to do if YouTube blocks your server: streaming YouTube through a bot is against YouTube's Terms of Service.
 
 ## Web dashboard, backups, plugins
 
