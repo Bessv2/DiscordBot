@@ -1,6 +1,5 @@
 import { Client } from 'discord.js';
 import { logger } from '../lib/logger';
-import { checkDueReminders } from '../reminders/scheduler';
 import { checkExpiredMutes } from '../lib/muteActions';
 import { checkBirthdays } from '../birthdays/jobs';
 import { checkStreamNotifications } from '../streaming/jobs';
@@ -12,7 +11,7 @@ import { checkAddons } from '../addons/runner';
 import { reconcileNativeAutomod } from '../automod/native';
 import { dailyBackup } from '../lib/backup';
 
-const FAST_INTERVAL_MS = 15_000; // reminders, mute expiry — cheap, time-sensitive
+const FAST_INTERVAL_MS = 15_000; // mute expiry, giveaways — cheap, time-sensitive
 const SLOW_INTERVAL_MS = 5 * 60_000; // birthdays, stream polling — coarser, rate-limit-conscious
 
 // One scheduler owns all periodic jobs so there's a single place to reason
@@ -53,7 +52,6 @@ export function startScheduler(client: Client<true>): void {
 }
 
 async function runFastTick(client: Client<true>): Promise<void> {
-  await checkDueReminders(client);
   await checkExpiredMutes(client);
   await checkGiveaways(client);
   await checkAnnouncements(client);

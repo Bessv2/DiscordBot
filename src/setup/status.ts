@@ -34,10 +34,8 @@ export interface StatusConfig {
   welcomeEnabled: boolean;
   welcomeChannelId: string | null;
   xpEnabled: boolean;
-  economyEnabled: boolean;
   starboardChannelId: string | null;
   birthdayChannelId: string | null;
-  prefixCommandsOn: boolean;
   serverLogChannelId: string | null;
   ticketStaffRoleId: string | null;
   suggestionChannelId: string | null;
@@ -50,11 +48,8 @@ export interface StatusConfig {
 export interface HostFacts {
   messageContent: boolean;
   guildMembers: boolean;
-  presence: boolean;
   music: boolean;
   twitchOrYoutube: boolean;
-  steamOrRiot: boolean;
-  prefixCommands: boolean;
   aiTriage: boolean;
   modRoleCount: number;
   adminRoleCount: number;
@@ -114,7 +109,12 @@ function moduleStatus(m: ModuleDef, gc: StatusConfig, host: HostFacts): FeatureS
         const s = parseNativeState(gc.nativeAutomodState);
         if (s.error) return needs(s.error.replace(/\*\*/g, ''));
         return fine(
-          ['flood detection', Object.keys(s.ids).length && "Discord AutoMod runs the invite/word/mention filters"].filter(Boolean).join('; '),
+          [
+            'flood detection',
+            Object.keys(s.ids).length && 'Discord AutoMod runs the invite/word/mention filters',
+          ]
+            .filter(Boolean)
+            .join('; '),
         );
       }
       return (gc.inviteFilterOn || gc.wordFilterOn) && !host.messageContent
@@ -132,7 +132,8 @@ function moduleStatus(m: ModuleDef, gc: StatusConfig, host: HostFacts): FeatureS
           );
     }
     case 'aitriage':
-      if (!host.aiTriage) return needs('the host needs to set AI_TRIAGE_API_KEY and turn on Message Content');
+      if (!host.aiTriage)
+        return needs('the host needs to set AI_TRIAGE_API_KEY and turn on Message Content');
       return gc.aiTriageChannelId || gc.modLogChannelId
         ? fine(`reviews go to ${ch(gc.aiTriageChannelId ?? gc.modLogChannelId)}`)
         : idle('pick a review channel');
@@ -154,29 +155,13 @@ function moduleStatus(m: ModuleDef, gc: StatusConfig, host: HostFacts): FeatureS
         ? fine(`announced in ${ch(gc.birthdayChannelId)}`)
         : fine('members can save birthdays; pick a channel to announce them');
     case 'music':
-      return fine(
-        host.music
-          ? '`/jam` watch parties and `/music` player'
-          : '`/jam` watch parties (the `/music` player is off for this bot)',
-      );
+      return host.music
+        ? fine('`/play` in a voice channel')
+        : needs('this bot was installed without the music tools (ffmpeg and yt-dlp)');
     case 'streams':
       return host.twitchOrYoutube
         ? fine('add channels with `/streamwatch add`')
         : needs('the host needs to add a Twitch or YouTube key');
-    case 'gameservers':
-      return fine(
-        host.steamOrRiot
-          ? 'server status and profile lookups'
-          : 'server status (profile lookups need a Steam/Riot key)',
-      );
-    case 'activityroles':
-      return host.presence
-        ? fine('set games with `/activityrole add`')
-        : needs('the host needs to turn on Presence for this to see games');
-    case 'prefix':
-      return host.prefixCommands && host.messageContent
-        ? fine('!warn, !kick, !ban, !cases')
-        : needs('the host needs to turn on ENABLE_PREFIX_COMMANDS and Message Content');
     case 'serverlog':
       return gc.serverLogChannelId
         ? fine(ch(gc.serverLogChannelId)!)
@@ -224,11 +209,11 @@ export const STATE_ICON: Record<FeatureState, string> = {
 
 /** Lines for the feature map, grouped. Kept under Discord's 1024-char field limit per group. */
 export function featureMapFields(statuses: FeatureStatus[]): { name: string; value: string }[] {
-  const groups: ModuleGroup[] = ['Moderation', 'Community', 'Games & fun'];
+  const groups: ModuleGroup[] = ['Moderation', 'Community', 'Music & media'];
   const groupEmoji: Record<ModuleGroup, string> = {
     Moderation: '🛡️',
     Community: '🏘️',
-    'Games & fun': '🎮',
+    'Music & media': '🎵',
   };
   // A group longer than one field (1024 characters) continues in the next
   // field instead of being cut off.

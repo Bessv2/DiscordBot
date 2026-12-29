@@ -14,7 +14,9 @@ export const muteCommand: Command = {
         .setDescription('e.g. 10m, 1h, 7d — leave blank to mute indefinitely until /unmute')
         .setRequired(false),
     )
-    .addStringOption((o) => o.setName('reason').setDescription('Why are you muting them?').setRequired(false))
+    .addStringOption((o) =>
+      o.setName('reason').setDescription('Why are you muting them?').setRequired(false),
+    )
     .setDMPermission(false),
   scope: 'moderation',
   nativePermission: PermissionFlagsBits.ModerateMembers,
@@ -29,7 +31,8 @@ export const muteCommand: Command = {
       durationMs = parseDuration(durationInput);
       if (durationMs === null) {
         await interaction.reply({
-          content: 'Could not parse that duration (max 365d). Try something like `10m`, `1h`, or `7d`.',
+          content:
+            'Could not parse that duration (max 365d). Try something like `10m`, `1h`, or `7d`.',
           ephemeral: true,
         });
         return;
@@ -43,7 +46,14 @@ export const muteCommand: Command = {
     }
 
     await interaction.deferReply();
-    const result = await muteMember(interaction.guild, interaction.member, targetMember, interaction.user, reason, durationMs);
+    const result = await muteMember(
+      interaction.guild,
+      interaction.member,
+      targetMember,
+      interaction.user,
+      reason,
+      durationMs,
+    );
     await interaction.editReply({ content: result.message });
   },
 };

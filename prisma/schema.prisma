@@ -45,7 +45,7 @@ model GuildConfig {
   aiTriageChannelId String?
   contentRetainDays Int     @default(30)
 
-  // Legacy prefix commands, opt-in per guild on top of the global env flag.
+  // Legacy prefix commands: removed in 2.0, columns kept (forward-only migrations).
   prefixCommandsOn Boolean @default(false)
   prefix           String  @default("!")
 
@@ -94,6 +94,7 @@ model GuildConfig {
   birthdayRoleId    String?
 
   // Economy/bank
+  // Removed in 2.0, columns kept (forward-only migrations).
   economyEnabled         Boolean @default(false)
   economyDailyAmount     Int     @default(100)
   economyStartingBalance Int     @default(0)
@@ -204,6 +205,8 @@ model Case {
   @@map("cases")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model Reminder {
   id        Int      @id @default(autoincrement())
   guildId   String
@@ -220,6 +223,8 @@ model Reminder {
   @@map("reminders")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model Poll {
   id        Int      @id @default(autoincrement())
   guildId   String
@@ -289,8 +294,7 @@ model Appeal {
 }
 
 // Custom tag/command system — hosts define their own text responses
-// without touching code. Triggered via /tag show or, with legacy prefix
-// commands on, "!<name>" directly.
+// without touching code. Triggered via /tag show.
 model Tag {
   id        Int      @id @default(autoincrement())
   guildId   String
@@ -363,6 +367,8 @@ model Birthday {
   @@map("birthdays")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model Quote {
   id            Int      @id @default(autoincrement())
   guildId       String
@@ -393,6 +399,8 @@ model ReactionRole {
   @@map("reaction_roles")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model Wallet {
   id          Int       @id @default(autoincrement())
   guildId     String
@@ -410,6 +418,8 @@ model Wallet {
 // Guild-specific imported trivia questions. The bot also ships a small
 // default pack (src/data/trivia-default.json) that's always available and
 // never touches the database.
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model TriviaQuestion {
   id           Int      @id @default(autoincrement())
   guildId      String
@@ -438,6 +448,8 @@ model StreamNotification {
   @@map("stream_notifications")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model LfgPost {
   id        Int      @id @default(autoincrement())
   guildId   String
@@ -455,6 +467,8 @@ model LfgPost {
   @@map("lfg_posts")
 }
 
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model Tournament {
   id           Int      @id @default(autoincrement())
   guildId      String
@@ -473,6 +487,8 @@ model Tournament {
 // Maps a game-activity name (matched from Discord Rich Presence) to a role
 // to auto-assign while playing. Requires the privileged GuildPresences
 // intent (ENABLE_PRESENCE=true) — see src/activityRoles for why.
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model VoiceActivityRole {
   id              Int    @id @default(autoincrement())
   guildId         String
@@ -487,6 +503,8 @@ model VoiceActivityRole {
 
 // Game-night map pools (/map) — a per-game list of maps to randomize or
 // vote on. Plain names only; nothing is fetched from any game's servers.
+// No longer used (the feature was removed in 2.0). Kept so upgrading never
+// drops a server's data: migrations here are forward-only and only add.
 model MapPool {
   id        Int      @id @default(autoincrement())
   guildId   String

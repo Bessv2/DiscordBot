@@ -27,7 +27,6 @@ import { prisma } from '../lib/db';
 import { checkRoleAssignable } from '../lib/moderationGuard';
 import { getModule, isModuleOn, ModuleId, setModuleOn } from '../lib/modules';
 import { getConfiguredRoleIds, setPermissionRoles } from '../lib/permissions';
-import { normalizeGame, parseMapList, MAX_MAPS_PER_GAME } from '../lib/maps';
 import { parseIntInRange, parseYesNo } from './status';
 import { parseStringList } from '../lib/jsonList';
 import { SERVER_LOG_EVENTS } from '../serverlog/events';
@@ -404,7 +403,11 @@ const panels: Record<PanelId, Panel> = {
               gc.inviteFilterOn ? 'Invite filter: on' : 'Invite filter: off',
             ),
             button('automod', 'words', 'Banned words…'),
-            button('automod', 'native', gc.nativeAutomod ? "Discord AutoMod: on" : "Use Discord's AutoMod"),
+            button(
+              'automod',
+              'native',
+              gc.nativeAutomod ? 'Discord AutoMod: on' : "Use Discord's AutoMod",
+            ),
           ),
           row(...textRetentionButtons('automod', gc)),
         ],
@@ -773,69 +776,6 @@ const panels: Record<PanelId, Panel> = {
     },
   },
 
-  economy: {
-    async render(ctx) {
-      const gc = ctx.gc;
-      const embed = baseEmbed(
-        ctx,
-        '💰 Economy',
-        'Play-money credits members earn with `/economy daily` and win at slots or trivia, with a `/leaderboard`. Purely for fun: nothing is real money.',
-        gc.economyEnabled,
-      ).addFields(
-        { name: 'Daily bonus', value: `${gc.economyDailyAmount} credits`, inline: true },
-        { name: 'Starting balance', value: `${gc.economyStartingBalance} credits`, inline: true },
-      );
-      return {
-        embed,
-        rows: [
-          row(
-            toggleButton('economy', gc.economyEnabled),
-            button('economy', 'amounts', 'Change amounts…', ButtonStyle.Primary),
-          ),
-        ],
-      };
-    },
-    async handle(i, action, ctx) {
-      const gc = ctx.gc;
-      if (action === 'toggle') {
-        await update(ctx, { economyEnabled: !gc.economyEnabled });
-        return { notice: `Economy **${ctx.gc.economyEnabled ? 'on' : 'off'}**.` };
-      }
-      if (action === 'amounts') {
-        const sub = await askForm(i, 'Economy amounts', [
-          {
-            id: 'daily',
-            label: 'Daily bonus (credits)',
-            value: String(gc.economyDailyAmount),
-            max: 7,
-          },
-          {
-            id: 'start',
-            label: 'Starting balance (credits)',
-            value: String(gc.economyStartingBalance),
-            max: 7,
-          },
-        ]);
-        if (!sub) return { modal: null };
-        const { values, rejected } = readNumbers(sub, {
-          daily: { min: 0, max: 1_000_000, current: gc.economyDailyAmount, label: 'daily bonus' },
-          start: {
-            min: 0,
-            max: 1_000_000,
-            current: gc.economyStartingBalance,
-            label: 'starting balance',
-          },
-        });
-        await update(ctx, {
-          economyDailyAmount: values.daily,
-          economyStartingBalance: values.start,
-        });
-        return { modal: sub, notice: `Amounts saved.${keptNote(rejected)}` };
-      }
-      return {};
-    },
-  },
-
   starboard: {
     async render(ctx) {
       const gc = ctx.gc;
@@ -1021,83 +961,6 @@ const panels: Record<PanelId, Panel> = {
     },
   },
 
-  maps: {
-    async render(ctx) {
-      const on = isModuleOn(ctx.gc, 'maps');
-      const pools = await prisma.mapPool.groupBy({
-        by: ['game'],
-        where: { guildId: ctx.guild.id },
-        _count: { _all: true },
-        orderBy: { game: 'asc' },
-      });
-      const embed = baseEmbed(
-        ctx,
-        '🗺️ Game-night maps',
-        'Keep a list of maps for each game you play. Then `/map random` picks the next one, or `/map vote` opens a Discord poll so everyone decides.',
-        on,
-      ).addFields({
-        name: 'Map pools',
-        value: pools.length
-          ? pools
-              .map((p) => `**${p.game}** — ${p._count._all} map(s)`)
-              .join('\n')
-              .slice(0, 1024)
-          : 'none yet',
-      });
-      return {
-        embed,
-        rows: [
-          row(
-            toggleButton('maps', on),
-            button('maps', 'add', 'Add maps for a game…', ButtonStyle.Primary),
-          ),
-        ],
-      };
-    },
-    async handle(i, action, ctx) {
-      if (action === 'toggle') return { notice: await toggleModule(ctx, 'maps') };
-      if (action === 'add') {
-        const sub = await askForm(i, 'Add maps', [
-          { id: 'game', label: 'Game', value: '', max: 50 },
-          {
-            id: 'maps',
-            label: 'Maps, separated by commas or lines',
-            value: '',
-            style: TextInputStyle.Paragraph,
-            max: 4000,
-          },
-        ]);
-        if (!sub) return { modal: null };
-        const gameRaw = sub.fields.getTextInputValue('game').trim();
-        const { maps } = parseMapList(sub.fields.getTextInputValue('maps'));
-        if (!gameRaw || maps.length === 0)
-          return {
-            modal: sub,
-            notice: '⚠️ Give a game name and at least one map. Nothing was saved.',
-          };
-        const game = normalizeGame(gameRaw);
-        const existing = new Set(
-          (
-            await prisma.mapPool.findMany({
-              where: { guildId: ctx.guild.id, game },
-              select: { name: true },
-            })
-          ).map((m) => m.name.toLowerCase()),
-        );
-        const fresh = maps
-          .filter((m) => !existing.has(m.toLowerCase()))
-          .slice(0, Math.max(MAX_MAPS_PER_GAME - existing.size, 0));
-        for (const name of fresh)
-          await prisma.mapPool.create({ data: { guildId: ctx.guild.id, game, name } });
-        return { modal: sub, notice: `Added ${fresh.length} map(s) for **${gameRaw}**.` };
-      }
-      return {};
-    },
-  },
-
-  // Modules whose settings live in their own commands (each entry needs a
-  // message, a game name, a channel to watch...). Their panel explains the
-  // feature, offers the on/off switch, and shows the command to use.
   reactionroles: simplePanel(
     'reactionroles',
     '🎭 Reaction roles',
@@ -1113,58 +976,6 @@ const panels: Record<PanelId, Panel> = {
     'Saved replies for things you explain often, like rules, how to join the game server, or FAQ answers. Anyone can call one up.',
     ['`/tag create name:rules content:...` saves one.', '`/tag show name:rules` posts it.'],
   ),
-  quotes: simplePanel(
-    'quotes',
-    '💬 Quote book',
-    'An archive of memorable lines from your community.',
-    ['`/quote add` saves a quote.', '`/quote random` pulls one up.'],
-  ),
-  polls: simplePanel('polls', '📊 Polls', 'Quick reaction polls with up to 5 options.', [
-    '`/poll question:... options:"pizza, tacos"`',
-  ]),
-  reminders: simplePanel(
-    'reminders',
-    '⏰ Reminders',
-    'Members ask the bot to ping them later about something.',
-    ['`/remind time:2h message:check the oven`'],
-  ),
-  fun: simplePanel(
-    'fun',
-    '🎲 Dice & fun',
-    'Dice for tabletop games (`/roll 2d6+3`), coin flips, and the magic 8-ball.',
-    ['`/roll`, `/coinflip`, `/8ball`'],
-  ),
-  trivia: simplePanel(
-    'trivia',
-    '❓ Trivia',
-    'Quiz rounds in a channel with answer buttons. Comes with questions built in; admins can import their own.',
-    ['`/trivia start rounds:5`', '`/trivia import` with a JSON file of your own questions.'],
-  ),
-  lfg: simplePanel(
-    'lfg',
-    '🙋 Looking for group',
-    'Post "who wants to play X?" with a join button. When the group fills, everyone gets pinged.',
-    ['`/lfg game:Valorant size:5`'],
-  ),
-  tournaments: simplePanel(
-    'tournaments',
-    '🏆 Tournaments',
-    'Simple single-elimination brackets for game nights.',
-    [
-      '`/tournament create name:...`, then players `/tournament join`.',
-      '`/tournament start`, then report winners with `/tournament report`.',
-    ],
-  ),
-  gameservers: simplePanel(
-    'gameservers',
-    '🖥️ Game servers & stats',
-    'Check whether a game server (Minecraft, Valheim, ARK, and many more) is up and how many are playing. Look up Steam and League of Legends profiles too.',
-    ['`/gameserver type:minecraft host:play.example.com`', '`/gamestats steam` / `/gamestats lol`'],
-    () =>
-      config.STEAM_API_KEY || config.RIOT_API_KEY
-        ? null
-        : 'Profile lookups need a Steam or Riot API key from whoever runs the bot. Server status works without one.',
-  ),
   streams: simplePanel(
     'streams',
     '📺 Stream alerts',
@@ -1175,57 +986,6 @@ const panels: Record<PanelId, Panel> = {
         ? null
         : 'This needs a Twitch or YouTube API key from whoever runs the bot.',
   ),
-  prefix: {
-    async render(ctx) {
-      const gc = ctx.gc;
-      const embed = baseEmbed(
-        ctx,
-        '❗ Legacy ! commands',
-        'For mods who prefer typing old-style commands: `!warn @user reason`, `!kick`, `!ban` and `!cases`. They use the same permissions and case history as the slash commands.',
-        gc.prefixCommandsOn,
-      ).addFields({ name: 'Prefix', value: `\`${gc.prefix}\``, inline: true });
-      if (!config.ENABLE_PREFIX_COMMANDS || !config.ENABLE_MESSAGE_CONTENT) {
-        embed.addFields(
-          hostNote(
-            'These need **ENABLE_PREFIX_COMMANDS=true** and **Message Content** (ENABLE_MESSAGE_CONTENT) turned on by whoever runs the bot.',
-          ),
-        );
-      }
-      return {
-        embed,
-        rows: [
-          row(
-            toggleButton('prefix', gc.prefixCommandsOn),
-            button('prefix', 'change', 'Change prefix…', ButtonStyle.Primary),
-          ),
-        ],
-      };
-    },
-    async handle(i, action, ctx) {
-      if (action === 'toggle') return { notice: await toggleModule(ctx, 'prefix') };
-      if (action === 'change') {
-        const sub = await askForm(i, 'Command prefix', [
-          {
-            id: 'prefix',
-            label: 'Prefix (1-3 characters, e.g. ! or ?)',
-            value: ctx.gc.prefix,
-            max: 3,
-          },
-        ]);
-        if (!sub) return { modal: null };
-        const prefix = sub.fields.getTextInputValue('prefix').trim();
-        if (!prefix || /\s/.test(prefix))
-          return {
-            modal: sub,
-            notice: '⚠️ The prefix must be 1-3 characters with no spaces. Nothing was saved.',
-          };
-        await update(ctx, { prefix });
-        return { modal: sub, notice: `Prefix is now \`${prefix}\`.` };
-      }
-      return {};
-    },
-  },
-
   serverlog: {
     async render(ctx) {
       const gc = ctx.gc;
@@ -1576,13 +1336,24 @@ const panels: Record<PanelId, Panel> = {
         on,
       ).addFields({
         name: 'Review channel',
-        value: gc.aiTriageChannelId ? `<#${gc.aiTriageChannelId}>` : gc.modLogChannelId ? `the mod-log (<#${gc.modLogChannelId}>)` : 'not set (pick one)',
+        value: gc.aiTriageChannelId
+          ? `<#${gc.aiTriageChannelId}>`
+          : gc.modLogChannelId
+            ? `the mod-log (<#${gc.modLogChannelId}>)`
+            : 'not set (pick one)',
       });
       if (!config.AI_TRIAGE_API_KEY || !config.ENABLE_MESSAGE_CONTENT)
-        embed.addFields(hostNote('This needs whoever runs the bot to set **AI_TRIAGE_API_KEY** and turn on **Message Content** (ENABLE_MESSAGE_CONTENT).'));
+        embed.addFields(
+          hostNote(
+            'This needs whoever runs the bot to set **AI_TRIAGE_API_KEY** and turn on **Message Content** (ENABLE_MESSAGE_CONTENT).',
+          ),
+        );
       return {
         embed,
-        rows: [channelPicker('aitriage', 'channel', 'Review channel', gc.aiTriageChannelId), row(toggleButton('aitriage', on))],
+        rows: [
+          channelPicker('aitriage', 'channel', 'Review channel', gc.aiTriageChannelId),
+          row(toggleButton('aitriage', on)),
+        ],
       };
     },
     async handle(i, action, ctx) {
@@ -1618,9 +1389,8 @@ const panels: Record<PanelId, Panel> = {
   addons: simplePanel(
     'addons',
     '🧩 Add-ons',
-    'Have the bot post from other places: news feeds and patch notes, Steam game news, Epic free games, your game server going up or down, and messages from other apps (webhooks).',
+    'Have the bot post from other places: news feeds, blogs, subreddits, YouTube uploads and patch notes (RSS), and messages from other apps (webhooks).',
     [
-      '`/addons add type:Steam game news channel:#patch-notes target:730`',
       '`/addons add type:RSS / Atom feed channel:#news target:https://...`',
       '`/addons list`, `/addons test` and `/addons remove`',
       'Or use the **Add-ons** page of the web dashboard (`/dashboard`).',
@@ -1634,16 +1404,6 @@ const panels: Record<PanelId, Panel> = {
       '`/announce send channel:#news message:... in:2h repeat:weekly`',
       '`/announce list` and `/announce cancel`',
     ],
-  ),
-  activityroles: simplePanel(
-    'activityroles',
-    '🕹️ Now-playing roles',
-    'Gives members a role while Discord shows them playing a certain game, so you can see who is in-game at a glance.',
-    ['`/activityrole add game_name:Minecraft role:@Mining`'],
-    () =>
-      config.ENABLE_PRESENCE
-        ? null
-        : 'This needs **Presence** turned on (ENABLE_PRESENCE) by whoever runs the bot.',
   ),
 };
 

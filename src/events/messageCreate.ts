@@ -1,7 +1,6 @@
 import { Message } from 'discord.js';
 import { config } from '../config';
 import { runAutomod } from '../automod';
-import { handlePrefixCommand } from '../discord/prefixHandler';
 import { handleMessageXp } from '../xp/engine';
 import { logger } from '../lib/logger';
 import { runAutoResponders } from '../features/autoResponders';
@@ -18,7 +17,7 @@ export async function messageCreate(message: Message): Promise<void> {
     );
     return false;
   });
-  // A message auto-mod just deleted shouldn't earn XP or run a prefix command.
+  // A message auto-mod just deleted shouldn't earn XP or trigger anything else.
   if (flagged) return;
 
   if (loadedPlugins().length) {
@@ -40,14 +39,6 @@ export async function messageCreate(message: Message): Promise<void> {
   if (config.ENABLE_MESSAGE_CONTENT) {
     await runAutoResponders(message).catch((err) => {
       logger.error(`Auto-responder threw in guild ${message.guild.id}: ${(err as Error).message}`);
-    });
-  }
-
-  if (config.ENABLE_PREFIX_COMMANDS) {
-    await handlePrefixCommand(message).catch((err) => {
-      logger.error(
-        `Prefix command handler threw in guild ${message.guild.id}: ${(err as Error).message}`,
-      );
     });
   }
 }

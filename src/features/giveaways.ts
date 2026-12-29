@@ -10,7 +10,7 @@ import {
 } from 'discord.js';
 import { prisma } from '../lib/db';
 import { logger } from '../lib/logger';
-import { pickRandom } from '../lib/maps';
+import { pickRandom } from '../lib/random';
 import { isModuleEnabledForGuild } from '../lib/modules';
 import { parseStringList } from '../lib/jsonList';
 

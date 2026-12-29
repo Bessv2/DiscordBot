@@ -5,7 +5,9 @@ export const userinfoCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('userinfo')
     .setDescription('Show information about a member.')
-    .addUserOption((o) => o.setName('user').setDescription('Defaults to yourself').setRequired(false))
+    .addUserOption((o) =>
+      o.setName('user').setDescription('Defaults to yourself').setRequired(false),
+    )
     .setDMPermission(false),
   scope: 'utility',
   nativePermission: null,
@@ -34,10 +36,15 @@ export const userinfoCommand: Command = {
         },
         {
           name: 'Joined server',
-          value: member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>` : 'Unknown',
+          value: member.joinedTimestamp
+            ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:R>`
+            : 'Unknown',
           inline: true,
         },
-        { name: `Roles (${roles.size})`, value: roles.size ? roles.map((r) => `${r}`).join(' ') : 'None' },
+        {
+          name: `Roles (${roles.size})`,
+          value: roles.size ? roles.map((r) => `${r}`).join(' ') : 'None',
+        },
       );
 
     await interaction.reply({ embeds: [embed] });

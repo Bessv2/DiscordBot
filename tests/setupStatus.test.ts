@@ -24,10 +24,8 @@ const gc: StatusConfig = {
   welcomeEnabled: false,
   welcomeChannelId: null,
   xpEnabled: false,
-  economyEnabled: false,
   starboardChannelId: null,
   birthdayChannelId: null,
-  prefixCommandsOn: false,
   serverLogChannelId: null,
   ticketStaffRoleId: null,
   suggestionChannelId: null,
@@ -38,11 +36,8 @@ const gc: StatusConfig = {
 const host: HostFacts = {
   messageContent: false,
   guildMembers: false,
-  presence: false,
   music: false,
   twitchOrYoutube: false,
-  steamOrRiot: false,
-  prefixCommands: false,
   modRoleCount: 0,
   adminRoleCount: 0,
 };
@@ -53,7 +48,7 @@ describe('featureStatuses', () => {
   it('lists the three essentials plus every module, at most 25 per menu group', () => {
     const all = featureStatuses(gc, host);
     expect(all).toHaveLength(MODULES.length + 3);
-    for (const g of ['Moderation', 'Community', 'Games & fun'])
+    for (const g of ['Moderation', 'Community', 'Music & media'])
       expect(all.filter((s) => s.group === g).length).toBeLessThanOrEqual(25);
   });
 
@@ -63,7 +58,7 @@ describe('featureStatuses', () => {
   });
 
   it('shows switched-off modules as off', () => {
-    expect(byId({ ...gc, disabledModules: '["trivia"]' }).get('trivia')!.state).toBe('off');
+    expect(byId({ ...gc, disabledModules: '["tickets"]' }).get('tickets')!.state).toBe('off');
     expect(byId(gc).get('xp')!.state).toBe('off');
   });
 
@@ -97,15 +92,6 @@ describe('featureStatuses', () => {
 });
 
 describe('new modules', () => {
-  it('legacy ! commands need both host switches', () => {
-    const on = { ...gc, prefixCommandsOn: true };
-    expect(byId(on).get('prefix')!.state).toBe('needs');
-    expect(
-      byId(on, { ...host, prefixCommands: true, messageContent: true }).get('prefix')!.state,
-    ).toBe('on');
-    expect(byId(gc).get('prefix')!.state).toBe('off');
-  });
-
   it('join roles warn without Server Members, but the Verify button alone is fine', () => {
     expect(byId({ ...gc, joinRoleIds: '["1"]' }).get('joinroles')!.state).toBe('needs');
     expect(byId({ ...gc, verifyRoleId: '2' }).get('joinroles')!.state).toBe('on');

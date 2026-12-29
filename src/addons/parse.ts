@@ -1,9 +1,8 @@
 // Pure parsing for add-ons, no network or Discord, so it's unit tested:
-// RSS/Atom feeds, Epic's free-games list, which items are new, and the body
-// of an incoming webhook.
+// RSS/Atom feeds, which items are new, and the body of an incoming webhook.
 import { XMLParser } from 'fast-xml-parser';
 
-export type AddonKind = 'rss' | 'steam_news' | 'epic_free' | 'server_watch' | 'webhook';
+export type AddonKind = 'rss' | 'webhook';
 
 export const ADDON_KINDS: {
   kind: AddonKind;
@@ -16,28 +15,8 @@ export const ADDON_KINDS: {
     kind: 'rss',
     label: 'RSS / Atom feed',
     emoji: '📰',
-    help: 'Posts new items from any news feed: game patch notes, blogs, subreddits (add .rss to the address), YouTube channels (youtube.com/feeds/videos.xml?channel_id=...).',
+    help: 'Posts new items from any news feed: blogs, patch notes, subreddits (add .rss to the address), YouTube channels (youtube.com/feeds/videos.xml?channel_id=...), Steam game news (store.steampowered.com/feeds/news/app/APP_ID).',
     target: 'Feed address (https://...)',
-  },
-  {
-    kind: 'steam_news',
-    label: 'Steam game news',
-    emoji: '🎮',
-    help: "Posts a Steam game's news and patch notes. Use the number in the game's store address, e.g. 730 for Counter-Strike 2.",
-    target: 'Steam app ID (a number)',
-  },
-  {
-    kind: 'epic_free',
-    label: 'Epic free games',
-    emoji: '🎁',
-    help: 'Posts the games the Epic Games Store is giving away, once each, when they become free.',
-  },
-  {
-    kind: 'server_watch',
-    label: 'Game server up/down',
-    emoji: '🖥️',
-    help: 'Checks a game server every 5 minutes and posts when it goes offline or comes back. Uses the same game names as /gameserver.',
-    target: 'game|host|port, e.g. minecraft|play.example.com|25565 (port optional)',
   },
   {
     kind: 'webhook',
@@ -153,59 +132,6 @@ export function parseFeed(body: string): FeedItem[] {
   throw new Error("that address doesn't return a valid RSS or Atom feed");
 }
 
-export function steamNewsUrl(appId: string): string {
-  return `https://store.steampowered.com/feeds/news/app/${encodeURIComponent(appId)}/?l=english`;
-}
-
-export const EPIC_URL =
-  'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US';
-
-export interface FreeGame {
-  id: string;
-  title: string;
-  url: string;
-  endsAt: Date | null;
-  image: string | null;
-  description: string;
-}
-
-/** The games that are free right now (100% off), from Epic's promotions JSON. */
-export function parseEpicFree(json: unknown, now = new Date()): FreeGame[] {
-  const elements = (json as any)?.data?.Catalog?.searchStore?.elements;
-  if (!Array.isArray(elements))
-    throw new Error("Epic's free-games list came back in an unexpected format");
-  const out: FreeGame[] = [];
-  for (const el of elements) {
-    const offers = arr(el?.promotions?.promotionalOffers).flatMap((p: any) =>
-      arr(p?.promotionalOffers),
-    );
-    const current = offers.find((o: any) => {
-      const start = new Date(o?.startDate);
-      const end = new Date(o?.endDate);
-      return o?.discountSetting?.discountPercentage === 0 && start <= now && now < end;
-    });
-    if (!current) continue;
-    const slug =
-      el.productSlug ||
-      el.offerMappings?.[0]?.pageSlug ||
-      el.catalogNs?.mappings?.[0]?.pageSlug ||
-      el.urlSlug;
-    const img =
-      arr(el.keyImages).find((k: any) => k?.type === 'OfferImageWide') ?? arr(el.keyImages)[0];
-    out.push({
-      id: `${el.id}:${current.startDate}`,
-      title: String(el.title ?? 'A free game'),
-      url: slug
-        ? `https://store.epicgames.com/p/${String(slug).replace(/\/home$/, '')}`
-        : 'https://store.epicgames.com/free-games',
-      endsAt: new Date(current.endDate),
-      image: img?.url && /^https:\/\//.test(img.url) ? img.url : null,
-      description: plain(String(el.description ?? ''), 200),
-    });
-  }
-  return out;
-}
-
 /**
  * Which items haven't been posted yet. On the very first check nothing is
  * posted (`firstRun`), so adding a feed doesn't flood the channel with its
@@ -221,28 +147,6 @@ export function pickNew<T extends { id: string }>(
   const nextSeen = [...fresh.map((i) => i.id), ...seen].slice(0, MAX_SEEN);
   if (firstRun) return { post: [], seen: nextSeen };
   return { post: fresh.slice(0, MAX_POSTS_PER_CHECK).reverse(), seen: nextSeen };
-}
-
-export interface ServerTarget {
-  game: string;
-  host: string;
-  port?: number;
-}
-
-export function parseServerTarget(raw: string): ServerTarget | null {
-  const [game, host, port, ...rest] = raw.split('|').map((s) => s.trim());
-  if (
-    rest.length ||
-    !game ||
-    !host ||
-    !/^[a-z0-9_-]{1,40}$/i.test(game) ||
-    !/^[a-z0-9.-]{1,253}$/i.test(host)
-  )
-    return null;
-  if (port === undefined || port === '') return { game: game.toLowerCase(), host };
-  const n = Number(port);
-  if (!Number.isInteger(n) || n < 1 || n > 65535) return null;
-  return { game: game.toLowerCase(), host, port: n };
 }
 
 export interface HookMessage {
@@ -282,19 +186,11 @@ export function parseHookBody(body: unknown, contentType: string): HookMessage |
   };
 }
 
-export function parseState(json: string | null | undefined): {
-  seen: string[];
-  online?: boolean;
-  players?: number;
-  fails?: number;
-} {
+export function parseState(json: string | null | undefined): { seen: string[] } {
   try {
     const s = JSON.parse(json ?? '{}') as Record<string, unknown>;
     return {
       seen: Array.isArray(s.seen) ? s.seen.filter((x): x is string => typeof x === 'string') : [],
-      online: typeof s.online === 'boolean' ? s.online : undefined,
-      players: typeof s.players === 'number' ? s.players : undefined,
-      fails: typeof s.fails === 'number' ? s.fails : undefined,
     };
   } catch {
     return { seen: [] };
@@ -304,7 +200,4 @@ export function parseState(json: string | null | undefined): {
 /** Minutes between checks for each kind. */
 export const CHECK_EVERY_MIN: Record<Exclude<AddonKind, 'webhook'>, number> = {
   rss: 15,
-  steam_news: 30,
-  epic_free: 360,
-  server_watch: 5,
 };

@@ -11,9 +11,14 @@ export const casesCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('cases')
     .setDescription("Look up a member's moderation case history.")
-    .addUserOption((o) => o.setName('user').setDescription('The member to look up').setRequired(true))
+    .addUserOption((o) =>
+      o.setName('user').setDescription('The member to look up').setRequired(true),
+    )
     .addIntegerOption((o) =>
-      o.setName('case_number').setDescription('Show one specific case instead of the recent list').setRequired(false),
+      o
+        .setName('case_number')
+        .setDescription('Show one specific case instead of the recent list')
+        .setRequired(false),
     )
     .setDMPermission(false),
   scope: 'moderation',
@@ -46,7 +51,10 @@ export const casesCommand: Command = {
 
     const cases = await getCasesForUser(interaction.guild.id, targetUser.id, 10);
     if (cases.length === 0) {
-      await interaction.reply({ content: `No cases found for ${targetUser.tag}.`, ephemeral: true });
+      await interaction.reply({
+        content: `No cases found for ${targetUser.tag}.`,
+        ephemeral: true,
+      });
       return;
     }
 
@@ -54,7 +62,10 @@ export const casesCommand: Command = {
       .setTitle(`Case history · ${targetUser.tag}`)
       .setDescription(
         cases
-          .map((c) => `**#${c.caseNumber}** · ${c.type} · ${c.reason ?? 'no reason'} — <t:${Math.floor(c.createdAt.getTime() / 1000)}:R>`)
+          .map(
+            (c) =>
+              `**#${c.caseNumber}** · ${c.type} · ${c.reason ?? 'no reason'} — <t:${Math.floor(c.createdAt.getTime() / 1000)}:R>`,
+          )
           .join('\n'),
       );
     await interaction.reply({ embeds: [embed] });

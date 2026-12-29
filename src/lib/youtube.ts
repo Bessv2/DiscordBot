@@ -22,7 +22,9 @@ let warnedMissingConfig = false;
 export async function getYoutubeLiveVideo(channelId: string): Promise<YoutubeLiveInfo | null> {
   if (!config.YOUTUBE_API_KEY) {
     if (!warnedMissingConfig) {
-      logger.info('YouTube stream notifications are configured but YOUTUBE_API_KEY is not set — skipping.');
+      logger.info(
+        'YouTube stream notifications are configured but YOUTUBE_API_KEY is not set — skipping.',
+      );
       warnedMissingConfig = true;
     }
     return null;
@@ -38,15 +40,24 @@ export async function getYoutubeLiveVideo(channelId: string): Promise<YoutubeLiv
 
   const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
   if (!res.ok) {
-    logger.warn(`YouTube live-check failed for channel ${channelId}: ${res.status} ${res.statusText}`);
+    logger.warn(
+      `YouTube live-check failed for channel ${channelId}: ${res.status} ${res.statusText}`,
+    );
     return null;
   }
 
   const body = (await res.json()) as {
-    items: { id: { videoId: string }; snippet: { title: string; thumbnails: { high: { url: string } } } }[];
+    items: {
+      id: { videoId: string };
+      snippet: { title: string; thumbnails: { high: { url: string } } };
+    }[];
   };
   const live = body.items[0];
   if (!live) return null;
 
-  return { videoId: live.id.videoId, title: live.snippet.title, thumbnailUrl: live.snippet.thumbnails.high.url };
+  return {
+    videoId: live.id.videoId,
+    title: live.snippet.title,
+    thumbnailUrl: live.snippet.thumbnails.high.url,
+  };
 }

@@ -11,29 +11,45 @@ import { isModuleOn } from './modules';
  * un-posted if the count later drops, matching how most starboard bots
  * behave (it's an archive, not a live leaderboard).
  */
-export async function syncStarboard(partialReaction: MessageReaction | PartialMessageReaction): Promise<void> {
+export async function syncStarboard(
+  partialReaction: MessageReaction | PartialMessageReaction,
+): Promise<void> {
   // Reactions on messages from before the bot's last restart arrive as
   // partials with a null count — fetch them, or older messages could never
   // reach the threshold.
-  const reaction = partialReaction.partial ? await partialReaction.fetch().catch(() => null) : partialReaction;
+  const reaction = partialReaction.partial
+    ? await partialReaction.fetch().catch(() => null)
+    : partialReaction;
   if (!reaction) return;
-  const message = reaction.message.partial ? await reaction.message.fetch().catch(() => null) : reaction.message;
+  const message = reaction.message.partial
+    ? await reaction.message.fetch().catch(() => null)
+    : reaction.message;
   if (!message || !message.guild) return;
 
   const guildConfig = await prisma.guildConfig.findUnique({ where: { id: message.guild.id } });
   if (!guildConfig?.starboardChannelId || !isModuleOn(guildConfig, 'starboard')) return;
-  if (reaction.emoji.name !== guildConfig.starboardEmoji && reaction.emoji.toString() !== guildConfig.starboardEmoji) return;
+  if (
+    reaction.emoji.name !== guildConfig.starboardEmoji &&
+    reaction.emoji.toString() !== guildConfig.starboardEmoji
+  )
+    return;
 
   const count = reaction.count ?? 0;
   const existing = await prisma.starboardPost.findUnique({
-    where: { guildId_originalMessageId: { guildId: message.guild.id, originalMessageId: message.id } },
+    where: {
+      guildId_originalMessageId: { guildId: message.guild.id, originalMessageId: message.id },
+    },
   });
 
-  const starboardChannel = await message.guild.channels.fetch(guildConfig.starboardChannelId).catch(() => null);
+  const starboardChannel = await message.guild.channels
+    .fetch(guildConfig.starboardChannelId)
+    .catch(() => null);
   if (!starboardChannel || !starboardChannel.isSendable()) return;
 
   if (existing) {
-    const starboardMessage = await starboardChannel.messages.fetch(existing.starboardMessageId).catch(() => null);
+    const starboardMessage = await starboardChannel.messages
+      .fetch(existing.starboardMessageId)
+      .catch(() => null);
     await starboardMessage
       ?.edit({ content: `${guildConfig.starboardEmoji} **${count}** | ${message.channel}` })
       .catch(() => undefined);
@@ -45,7 +61,10 @@ export async function syncStarboard(partialReaction: MessageReaction | PartialMe
 
   const embed = new EmbedBuilder()
     .setColor(0xf1c40f)
-    .setAuthor({ name: message.author?.tag ?? 'Unknown', iconURL: message.author?.displayAvatarURL() })
+    .setAuthor({
+      name: message.author?.tag ?? 'Unknown',
+      iconURL: message.author?.displayAvatarURL(),
+    })
     .addFields({ name: 'Source', value: `[Jump to message](${message.url})` })
     .setTimestamp(message.createdAt);
 
@@ -58,9 +77,14 @@ export async function syncStarboard(partialReaction: MessageReaction | PartialMe
   if (image) embed.setImage(image.url);
 
   const posted = await starboardChannel
-    .send({ content: `${guildConfig.starboardEmoji} **${count}** | ${message.channel}`, embeds: [embed] })
+    .send({
+      content: `${guildConfig.starboardEmoji} **${count}** | ${message.channel}`,
+      embeds: [embed],
+    })
     .catch((err) => {
-      logger.warn(`Could not post starboard entry in guild ${message.guild!.id}: ${(err as Error).message}`);
+      logger.warn(
+        `Could not post starboard entry in guild ${message.guild!.id}: ${(err as Error).message}`,
+      );
       return null;
     });
   if (!posted) return;

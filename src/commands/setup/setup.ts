@@ -192,10 +192,10 @@ async function renderMap(ctx: PanelCtx, notice?: string): Promise<Rendered> {
     off: 'Off',
     needs: 'Needs attention',
   } as const;
-  const menus = (['Moderation', 'Community', 'Games & fun'] as const).map((group, n) =>
+  const menus = (['Moderation', 'Community', 'Music & media'] as const).map((group, n) =>
     new StringSelectMenuBuilder()
       .setCustomId(`setup:nav:open:${n}`)
-      .setPlaceholder(`${['🛡️', '🏘️', '🎮'][n]} Set up: ${group}…`)
+      .setPlaceholder(`${['🛡️', '🏘️', '🎵'][n]} Set up: ${group}…`)
       .addOptions(
         statuses
           .filter((s) => s.group === group)

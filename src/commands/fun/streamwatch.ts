@@ -1,4 +1,9 @@
-import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import {
+  ChannelType,
+  ChatInputCommandInteraction,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
 import { Command } from '../types';
 import { prisma, getOrCreateGuildConfig } from '../../lib/db';
 
@@ -10,7 +15,13 @@ export const streamwatchCommand: Command = {
       sc
         .setName('add')
         .setDescription('Watch a channel')
-        .addStringOption((o) => o.setName('platform').setDescription('Which platform').setRequired(true).addChoices({ name: 'Twitch', value: 'twitch' }, { name: 'YouTube', value: 'youtube' }))
+        .addStringOption((o) =>
+          o
+            .setName('platform')
+            .setDescription('Which platform')
+            .setRequired(true)
+            .addChoices({ name: 'Twitch', value: 'twitch' }, { name: 'YouTube', value: 'youtube' }),
+        )
         .addStringOption((o) =>
           o
             .setName('channel_name')
@@ -18,15 +29,30 @@ export const streamwatchCommand: Command = {
             .setRequired(true),
         )
         .addChannelOption((o) =>
-          o.setName('post_in').setDescription('Where to post the notification').addChannelTypes(ChannelType.GuildText).setRequired(true),
+          o
+            .setName('post_in')
+            .setDescription('Where to post the notification')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(true),
         ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('remove')
         .setDescription('Stop watching a channel')
-        .addStringOption((o) => o.setName('platform').setDescription('Which platform').setRequired(true).addChoices({ name: 'Twitch', value: 'twitch' }, { name: 'YouTube', value: 'youtube' }))
-        .addStringOption((o) => o.setName('channel_name').setDescription('The same name/ID used when adding it').setRequired(true)),
+        .addStringOption((o) =>
+          o
+            .setName('platform')
+            .setDescription('Which platform')
+            .setRequired(true)
+            .addChoices({ name: 'Twitch', value: 'twitch' }, { name: 'YouTube', value: 'youtube' }),
+        )
+        .addStringOption((o) =>
+          o
+            .setName('channel_name')
+            .setDescription('The same name/ID used when adding it')
+            .setRequired(true),
+        ),
     )
     .addSubcommand((sc) => sc.setName('list').setDescription('List watched channels'))
     .setDMPermission(false),
@@ -44,7 +70,9 @@ export const streamwatchCommand: Command = {
         return;
       }
       await interaction.reply({
-        content: rows.map((r) => `${r.platform}: \`${r.channelName}\` → <#${r.channelId}>`).join('\n'),
+        content: rows
+          .map((r) => `${r.platform}: \`${r.channelName}\` → <#${r.channelId}>`)
+          .join('\n'),
         ephemeral: true,
       });
       return;
@@ -61,11 +89,17 @@ export const streamwatchCommand: Command = {
         create: { guildId, platform, channelName, channelId: postIn.id },
         update: { channelId: postIn.id },
       });
-      await interaction.reply({ content: `Watching ${platform}:\`${channelName}\` — will post in <#${postIn.id}>.`, ephemeral: true });
+      await interaction.reply({
+        content: `Watching ${platform}:\`${channelName}\` — will post in <#${postIn.id}>.`,
+        ephemeral: true,
+      });
       return;
     }
 
     await prisma.streamNotification.deleteMany({ where: { guildId, platform, channelName } });
-    await interaction.reply({ content: `Stopped watching ${platform}:\`${channelName}\`.`, ephemeral: true });
+    await interaction.reply({
+      content: `Stopped watching ${platform}:\`${channelName}\`.`,
+      ephemeral: true,
+    });
   },
 };

@@ -6,7 +6,7 @@ import { postModLog } from './modlog';
 import { buildAppealButtonRow } from './appealActions';
 
 // Core moderation actions, kept independent of *how* they were invoked
-// (slash command vs. opt-in legacy prefix command) so there is exactly one
+// (slash commands, buttons, warn escalation) so there is exactly one
 // implementation of "what a ban does" to reason about and test.
 export interface ActionResult {
   ok: boolean;
@@ -56,7 +56,13 @@ export async function warnMember(
     .then(() => true)
     .catch(() => false);
 
-  await postModLog(guild, { type: 'warn', caseNumber: record.caseNumber, target: target.user, moderator, reason });
+  await postModLog(guild, {
+    type: 'warn',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+  });
 
   return {
     ok: true,
@@ -103,9 +109,19 @@ export async function kickMember(
     return { ok: false, message: `Discord rejected the kick: ${(err as Error).message}` };
   }
 
-  await postModLog(guild, { type: 'kick', caseNumber: record.caseNumber, target: target.user, moderator, reason });
+  await postModLog(guild, {
+    type: 'kick',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+  });
 
-  return { ok: true, message: `Kicked ${target.user.tag} (case #${record.caseNumber})`, caseNumber: record.caseNumber };
+  return {
+    ok: true,
+    message: `Kicked ${target.user.tag} (case #${record.caseNumber})`,
+    caseNumber: record.caseNumber,
+  };
 }
 
 export async function banMember(
@@ -153,9 +169,19 @@ export async function banMember(
     return { ok: false, message: `Discord rejected the ban: ${(err as Error).message}` };
   }
 
-  await postModLog(guild, { type: 'ban', caseNumber: record.caseNumber, target: targetUser, moderator, reason });
+  await postModLog(guild, {
+    type: 'ban',
+    caseNumber: record.caseNumber,
+    target: targetUser,
+    moderator,
+    reason,
+  });
 
-  return { ok: true, message: `Banned ${targetUser.tag} (case #${record.caseNumber})`, caseNumber: record.caseNumber };
+  return {
+    ok: true,
+    message: `Banned ${targetUser.tag} (case #${record.caseNumber})`,
+    caseNumber: record.caseNumber,
+  };
 }
 
 export async function timeoutMember(
@@ -198,7 +224,14 @@ export async function timeoutMember(
     })
     .catch(() => null);
 
-  await postModLog(guild, { type: 'timeout', caseNumber: record.caseNumber, target: target.user, moderator, reason, durationMs });
+  await postModLog(guild, {
+    type: 'timeout',
+    caseNumber: record.caseNumber,
+    target: target.user,
+    moderator,
+    reason,
+    durationMs,
+  });
 
   return {
     ok: true,

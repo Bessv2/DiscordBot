@@ -15,24 +15,12 @@ export type ModuleId =
   | 'antiraid'
   | 'welcome'
   | 'xp'
-  | 'economy'
   | 'starboard'
   | 'birthdays'
   | 'reactionroles'
   | 'tags'
-  | 'quotes'
-  | 'polls'
-  | 'reminders'
-  | 'fun'
-  | 'trivia'
-  | 'lfg'
-  | 'tournaments'
-  | 'maps'
-  | 'gameservers'
   | 'streams'
-  | 'activityroles'
   | 'music'
-  | 'prefix'
   | 'serverlog'
   | 'tickets'
   | 'giveaways'
@@ -46,16 +34,10 @@ export type ModuleId =
   | 'aitriage'
   | 'plugins';
 
-export type ModuleGroup = 'Moderation' | 'Community' | 'Games & fun';
+export type ModuleGroup = 'Moderation' | 'Community' | 'Music & media';
 
 export type FlagField =
-  | 'automodEnabled'
-  | 'antiRaidEnabled'
-  | 'welcomeEnabled'
-  | 'xpEnabled'
-  | 'economyEnabled'
-  | 'prefixCommandsOn'
-  | 'aiTriageEnabled';
+  'automodEnabled' | 'antiRaidEnabled' | 'welcomeEnabled' | 'xpEnabled' | 'aiTriageEnabled';
 
 export interface ModuleDef {
   id: ModuleId;
@@ -103,16 +85,6 @@ export const MODULES: ModuleDef[] = [
     defaultOn: true,
   },
   {
-    id: 'prefix',
-    name: 'Legacy ! commands',
-    emoji: '❗',
-    group: 'Moderation',
-    blurb: 'Old-style !warn, !kick, !ban and !cases for mods who prefer typing them.',
-    commands: [],
-    toggle: { kind: 'flag', field: 'prefixCommandsOn' },
-    defaultOn: false,
-  },
-  {
     id: 'welcome',
     name: 'Welcome & goodbye',
     emoji: '👋',
@@ -130,16 +102,6 @@ export const MODULES: ModuleDef[] = [
     blurb: 'Members earn XP for chatting and unlock roles as they level up.',
     commands: [],
     toggle: { kind: 'flag', field: 'xpEnabled' },
-    defaultOn: false,
-  },
-  {
-    id: 'economy',
-    name: 'Economy',
-    emoji: '💰',
-    group: 'Community',
-    blurb: 'Server credits, a daily bonus, slots and a leaderboard.',
-    commands: [],
-    toggle: { kind: 'flag', field: 'economyEnabled' },
     defaultOn: false,
   },
   {
@@ -179,36 +141,6 @@ export const MODULES: ModuleDef[] = [
     group: 'Community',
     blurb: 'Saved replies anyone can call up, like rules or FAQ answers.',
     commands: ['tag'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'quotes',
-    name: 'Quote book',
-    emoji: '💬',
-    group: 'Community',
-    blurb: 'Save memorable lines and pull up a random one.',
-    commands: ['quote'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'polls',
-    name: 'Polls',
-    emoji: '📊',
-    group: 'Community',
-    blurb: 'Quick reaction polls.',
-    commands: ['poll'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'reminders',
-    name: 'Reminders',
-    emoji: '⏰',
-    group: 'Community',
-    blurb: 'Members can ask the bot to remind them about something later.',
-    commands: ['remind'],
     toggle: { kind: 'list' },
     defaultOn: true,
   },
@@ -285,71 +217,12 @@ export const MODULES: ModuleDef[] = [
   },
   {
     id: 'music',
-    name: 'Music & watch parties',
+    name: 'Music',
     emoji: '🎵',
-    group: 'Games & fun',
-    blurb: 'Watch YouTube together in voice, or have the bot play music and playlists.',
-    commands: ['jam', 'music'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'fun',
-    name: 'Dice & fun',
-    emoji: '🎲',
-    group: 'Games & fun',
-    blurb: 'Dice rolls for tabletop games, coin flips and the magic 8-ball.',
-    commands: ['roll', 'coinflip', '8ball'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'trivia',
-    name: 'Trivia',
-    emoji: '❓',
-    group: 'Games & fun',
-    blurb: 'Quiz rounds in a channel, with your own questions if you like.',
-    commands: ['trivia'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'lfg',
-    name: 'Looking for group',
-    emoji: '🙋',
-    group: 'Games & fun',
-    blurb: 'Post a group for a game and let people join with a button.',
-    commands: ['lfg'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'tournaments',
-    name: 'Tournaments',
-    emoji: '🏆',
-    group: 'Games & fun',
-    blurb: 'Simple brackets for game nights.',
-    commands: ['tournament'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'maps',
-    name: 'Game-night maps',
-    emoji: '🗺️',
-    group: 'Games & fun',
-    blurb: 'Keep a map list per game, pick one at random, or let everyone vote.',
-    commands: ['map'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'gameservers',
-    name: 'Game servers & stats',
-    emoji: '🖥️',
-    group: 'Games & fun',
-    blurb: 'Check if your game server is up, and look up Steam/LoL profiles.',
-    commands: ['gameserver', 'gamestats'],
+    group: 'Music & media',
+    blurb:
+      'The bot plays music in voice: YouTube, Spotify and SoundCloud links, playlists, or just a song name.',
+    commands: ['music'],
     toggle: { kind: 'list' },
     defaultOn: true,
   },
@@ -357,19 +230,9 @@ export const MODULES: ModuleDef[] = [
     id: 'streams',
     name: 'Stream alerts',
     emoji: '📺',
-    group: 'Games & fun',
+    group: 'Music & media',
     blurb: 'Post when a Twitch or YouTube channel goes live.',
     commands: ['streamwatch'],
-    toggle: { kind: 'list' },
-    defaultOn: true,
-  },
-  {
-    id: 'activityroles',
-    name: 'Now-playing roles',
-    emoji: '🕹️',
-    group: 'Games & fun',
-    blurb: 'Give members a role while they are playing a certain game.',
-    commands: ['activityrole'],
     toggle: { kind: 'list' },
     defaultOn: true,
   },
@@ -377,8 +240,8 @@ export const MODULES: ModuleDef[] = [
     id: 'addons',
     name: 'Add-ons',
     emoji: '🧩',
-    group: 'Community',
-    blurb: 'Post from other places: news feeds, Steam game news, Epic free games, game servers going up or down, and other apps via webhooks.',
+    group: 'Music & media',
+    blurb: 'Post from other places: news feeds (RSS/Atom) and other apps via webhooks.',
     commands: ['addons'],
     toggle: { kind: 'list' },
     defaultOn: true,
@@ -388,7 +251,8 @@ export const MODULES: ModuleDef[] = [
     name: 'Ban sharing',
     emoji: '🔗',
     group: 'Moderation',
-    blurb: 'Share bans with other servers you trust that use this same bot: an alert with a "Ban here too" button, or an automatic ban.',
+    blurb:
+      'Share bans with other servers you trust that use this same bot: an alert with a "Ban here too" button, or an automatic ban.',
     commands: ['bannetwork'],
     toggle: { kind: 'list' },
     defaultOn: true,
@@ -398,7 +262,8 @@ export const MODULES: ModuleDef[] = [
     name: 'AI triage',
     emoji: '🔎',
     group: 'Moderation',
-    blurb: 'Optional: an AI flags likely-harmful messages for a moderator to review. It never acts on its own.',
+    blurb:
+      'Optional: an AI flags likely-harmful messages for a moderator to review. It never acts on its own.',
     commands: [],
     toggle: { kind: 'flag', field: 'aiTriageEnabled' },
     defaultOn: false,
@@ -408,7 +273,8 @@ export const MODULES: ModuleDef[] = [
     name: 'Plugins',
     emoji: '🔌',
     group: 'Community',
-    blurb: "Extra commands the bot's host added as plugins. Switch them all off here if you don't want them.",
+    blurb:
+      "Extra commands the bot's host added as plugins. Switch them all off here if you don't want them.",
     commands: [], // filled in at startup by src/plugins/loader.ts
     toggle: { kind: 'list' },
     defaultOn: true,

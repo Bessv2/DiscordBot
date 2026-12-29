@@ -24,7 +24,13 @@ export const warnCommand: Command = {
       return;
     }
 
-    const result = await warnMember(interaction.guild, interaction.member, targetMember, interaction.user, reason);
+    const result = await warnMember(
+      interaction.guild,
+      interaction.member,
+      targetMember,
+      interaction.user,
+      reason,
+    );
     await interaction.reply({ content: result.message, ephemeral: !result.ok });
   },
 };

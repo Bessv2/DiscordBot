@@ -77,7 +77,7 @@ export function overviewPage(
   /** Turns Discord mention markup (<#id>, <@&id>) into a readable name. */
   mentionName: (kind: '#' | '@&', id: string) => string = () => '(set)',
 ): string {
-  const groups = ['Moderation', 'Community', 'Games & fun'] as const;
+  const groups = ['Moderation', 'Community', 'Music & media'] as const;
   const legend = `${STATE_ICON.on} working · ${STATE_ICON.idle} not set up yet · ${STATE_ICON.off} off · ${STATE_ICON.needs} needs something`;
   const sections = groups
     .map((g) => {

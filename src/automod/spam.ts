@@ -4,11 +4,21 @@
 const messageLog = new Map<string, number[]>();
 
 /** Pure predicate, kept separate from the stateful tracker for unit testing. */
-export function shouldFlagSpam(timestamps: number[], now: number, limit: number, intervalMs: number): boolean {
+export function shouldFlagSpam(
+  timestamps: number[],
+  now: number,
+  limit: number,
+  intervalMs: number,
+): boolean {
   return timestamps.filter((t) => t >= now - intervalMs).length >= limit;
 }
 
-export function recordMessageAndCheckSpam(key: string, now: number, limit: number, intervalMs: number): boolean {
+export function recordMessageAndCheckSpam(
+  key: string,
+  now: number,
+  limit: number,
+  intervalMs: number,
+): boolean {
   const existing = messageLog.get(key) ?? [];
   const pruned = existing.filter((t) => t >= now - intervalMs);
   pruned.push(now);

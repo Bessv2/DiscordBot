@@ -15,27 +15,35 @@ import { checkRoleAssignable } from '../../lib/moderationGuard';
 export const configCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('config')
-    .setDescription('View or change this server\'s settings.')
+    .setDescription("View or change this server's settings.")
     .addSubcommand((sc) => sc.setName('view').setDescription('Show current settings'))
     .addSubcommand((sc) =>
       sc
         .setName('modlog')
         .setDescription('Set the mod-log channel')
         .addChannelOption((o) =>
-          o.setName('channel').setDescription('Channel for mod-log embeds').addChannelTypes(ChannelType.GuildText).setRequired(true),
+          o
+            .setName('channel')
+            .setDescription('Channel for mod-log embeds')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(true),
         ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('automod')
         .setDescription('Turn auto-mod on or off')
-        .addBooleanOption((o) => o.setName('enabled').setDescription('Enable auto-mod?').setRequired(true)),
+        .addBooleanOption((o) =>
+          o.setName('enabled').setDescription('Enable auto-mod?').setRequired(true),
+        ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('wordfilter')
         .setDescription('Configure the word/phrase filter')
-        .addBooleanOption((o) => o.setName('enabled').setDescription('Turn the word filter on/off').setRequired(true))
+        .addBooleanOption((o) =>
+          o.setName('enabled').setDescription('Turn the word filter on/off').setRequired(true),
+        )
         .addStringOption((o) =>
           o
             .setName('words')
@@ -52,9 +60,14 @@ export const configCommand: Command = {
             .setName('scope')
             .setDescription('Which set of commands')
             .setRequired(true)
-            .addChoices({ name: 'moderation (warn/kick/ban/timeout)', value: 'moderation' }, { name: 'admin (setup/config)', value: 'admin' }),
+            .addChoices(
+              { name: 'moderation (warn/kick/ban/timeout)', value: 'moderation' },
+              { name: 'admin (setup/config)', value: 'admin' },
+            ),
         )
-        .addRoleOption((o) => o.setName('role').setDescription('Role to add or remove').setRequired(true))
+        .addRoleOption((o) =>
+          o.setName('role').setDescription('Role to add or remove').setRequired(true),
+        )
         .addStringOption((o) =>
           o
             .setName('action')
@@ -67,27 +80,70 @@ export const configCommand: Command = {
       sc
         .setName('antiraid')
         .setDescription('Configure anti-raid join-rate detection')
-        .addBooleanOption((o) => o.setName('enabled').setDescription('Enable anti-raid detection?').setRequired(true))
-        .addIntegerOption((o) => o.setName('join_threshold').setDescription('Joins before flagging a raid').setRequired(false))
-        .addIntegerOption((o) => o.setName('interval_seconds').setDescription('...within this many seconds').setRequired(false))
-        .addBooleanOption((o) => o.setName('auto_lockdown').setDescription('Automatically raise verification level when flagged?').setRequired(false)),
+        .addBooleanOption((o) =>
+          o.setName('enabled').setDescription('Enable anti-raid detection?').setRequired(true),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('join_threshold')
+            .setDescription('Joins before flagging a raid')
+            .setRequired(false),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('interval_seconds')
+            .setDescription('...within this many seconds')
+            .setRequired(false),
+        )
+        .addBooleanOption((o) =>
+          o
+            .setName('auto_lockdown')
+            .setDescription('Automatically raise verification level when flagged?')
+            .setRequired(false),
+        ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('channel-override')
         .setDescription('Exempt a channel from specific auto-mod rules')
-        .addChannelOption((o) => o.setName('channel').setDescription('The channel to configure').setRequired(true))
-        .addBooleanOption((o) => o.setName('exempt_spam').setDescription('Exempt from flood/spam detection?').setRequired(false))
-        .addBooleanOption((o) => o.setName('exempt_invite').setDescription('Exempt from the invite-link filter?').setRequired(false))
-        .addBooleanOption((o) => o.setName('exempt_wordfilter').setDescription('Exempt from the word filter?').setRequired(false))
-        .addBooleanOption((o) => o.setName('exempt_mentionspam').setDescription('Exempt from mention-spam detection?').setRequired(false)),
+        .addChannelOption((o) =>
+          o.setName('channel').setDescription('The channel to configure').setRequired(true),
+        )
+        .addBooleanOption((o) =>
+          o
+            .setName('exempt_spam')
+            .setDescription('Exempt from flood/spam detection?')
+            .setRequired(false),
+        )
+        .addBooleanOption((o) =>
+          o
+            .setName('exempt_invite')
+            .setDescription('Exempt from the invite-link filter?')
+            .setRequired(false),
+        )
+        .addBooleanOption((o) =>
+          o
+            .setName('exempt_wordfilter')
+            .setDescription('Exempt from the word filter?')
+            .setRequired(false),
+        )
+        .addBooleanOption((o) =>
+          o
+            .setName('exempt_mentionspam')
+            .setDescription('Exempt from mention-spam detection?')
+            .setRequired(false),
+        ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('appeal-channel')
         .setDescription('Set where member appeals get posted for review')
         .addChannelOption((o) =>
-          o.setName('channel').setDescription('Defaults to the mod-log channel if unset').addChannelTypes(ChannelType.GuildText).setRequired(true),
+          o
+            .setName('channel')
+            .setDescription('Defaults to the mod-log channel if unset')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(true),
         ),
     )
     .addSubcommand((sc) =>
@@ -95,9 +151,18 @@ export const configCommand: Command = {
         .setName('birthday')
         .setDescription('Configure birthday announcements')
         .addChannelOption((o) =>
-          o.setName('channel').setDescription('Where to announce birthdays').addChannelTypes(ChannelType.GuildText).setRequired(false),
+          o
+            .setName('channel')
+            .setDescription('Where to announce birthdays')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(false),
         )
-        .addRoleOption((o) => o.setName('role').setDescription('Role to grant for the day (optional)').setRequired(false)),
+        .addRoleOption((o) =>
+          o
+            .setName('role')
+            .setDescription('Role to grant for the day (optional)')
+            .setRequired(false),
+        ),
     )
     .setDMPermission(false) as SlashCommandData,
   scope: 'admin',
@@ -116,14 +181,26 @@ export const configCommand: Command = {
       }
       case 'modlog': {
         const channel = interaction.options.getChannel('channel', true);
-        await prisma.guildConfig.update({ where: { id: guildId }, data: { modLogChannelId: channel.id } });
-        await interaction.reply({ content: `Mod-log channel set to <#${channel.id}>.`, ephemeral: true });
+        await prisma.guildConfig.update({
+          where: { id: guildId },
+          data: { modLogChannelId: channel.id },
+        });
+        await interaction.reply({
+          content: `Mod-log channel set to <#${channel.id}>.`,
+          ephemeral: true,
+        });
         return;
       }
       case 'automod': {
         const enabled = interaction.options.getBoolean('enabled', true);
-        await prisma.guildConfig.update({ where: { id: guildId }, data: { automodEnabled: enabled } });
-        await interaction.reply({ content: `Auto-mod is now ${enabled ? 'on' : 'off'}.`, ephemeral: true });
+        await prisma.guildConfig.update({
+          where: { id: guildId },
+          data: { automodEnabled: enabled },
+        });
+        await interaction.reply({
+          content: `Auto-mod is now ${enabled ? 'on' : 'off'}.`,
+          ephemeral: true,
+        });
         return;
       }
       case 'wordfilter': {
@@ -177,7 +254,10 @@ export const configCommand: Command = {
             ...(autoLockdown !== null ? { raidAutoLockdown: autoLockdown } : {}),
           },
         });
-        await interaction.reply({ content: `Anti-raid is now ${enabled ? 'on' : 'off'}.`, ephemeral: true });
+        await interaction.reply({
+          content: `Anti-raid is now ${enabled ? 'on' : 'off'}.`,
+          ephemeral: true,
+        });
         return;
       }
       case 'channel-override': {
@@ -204,13 +284,22 @@ export const configCommand: Command = {
             ...(exemptMentionSpam !== null ? { exemptMentionSpam } : {}),
           },
         });
-        await interaction.reply({ content: `Updated auto-mod overrides for <#${channel.id}>.`, ephemeral: true });
+        await interaction.reply({
+          content: `Updated auto-mod overrides for <#${channel.id}>.`,
+          ephemeral: true,
+        });
         return;
       }
       case 'appeal-channel': {
         const channel = interaction.options.getChannel('channel', true);
-        await prisma.guildConfig.update({ where: { id: guildId }, data: { appealChannelId: channel.id } });
-        await interaction.reply({ content: `Appeal channel set to <#${channel.id}>.`, ephemeral: true });
+        await prisma.guildConfig.update({
+          where: { id: guildId },
+          data: { appealChannelId: channel.id },
+        });
+        await interaction.reply({
+          content: `Appeal channel set to <#${channel.id}>.`,
+          ephemeral: true,
+        });
         return;
       }
       case 'birthday': {
@@ -247,16 +336,44 @@ async function buildViewEmbed(guildId: string): Promise<EmbedBuilder> {
   return new EmbedBuilder()
     .setTitle('Server settings')
     .addFields(
-      { name: 'Mod-log channel', value: gc.modLogChannelId ? `<#${gc.modLogChannelId}>` : 'not set', inline: true },
+      {
+        name: 'Mod-log channel',
+        value: gc.modLogChannelId ? `<#${gc.modLogChannelId}>` : 'not set',
+        inline: true,
+      },
       { name: 'Auto-mod', value: gc.automodEnabled ? 'on' : 'off', inline: true },
       { name: 'Invite filter', value: gc.inviteFilterOn ? 'on' : 'off', inline: true },
-      { name: 'Word filter', value: gc.wordFilterOn ? `on (${bannedWords.length} word[s])` : 'off', inline: true },
-      { name: 'Spam threshold', value: `${gc.spamMessageLimit} msgs / ${gc.spamIntervalMs / 1000}s`, inline: true },
+      {
+        name: 'Word filter',
+        value: gc.wordFilterOn ? `on (${bannedWords.length} word[s])` : 'off',
+        inline: true,
+      },
+      {
+        name: 'Spam threshold',
+        value: `${gc.spamMessageLimit} msgs / ${gc.spamIntervalMs / 1000}s`,
+        inline: true,
+      },
       { name: 'Mention spam limit', value: `${gc.mentionSpamLimit}`, inline: true },
-      { name: 'Anti-raid', value: gc.antiRaidEnabled ? `on (${gc.raidJoinThreshold}/${gc.raidIntervalMs / 1000}s)` : 'off', inline: true },
-      { name: 'Appeal channel', value: gc.appealChannelId ? `<#${gc.appealChannelId}>` : 'uses mod-log', inline: true },
-      { name: 'Moderation roles', value: modRoles.length ? modRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted' },
-      { name: 'Admin roles', value: adminRoles.length ? adminRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted' },
+      {
+        name: 'Anti-raid',
+        value: gc.antiRaidEnabled
+          ? `on (${gc.raidJoinThreshold}/${gc.raidIntervalMs / 1000}s)`
+          : 'off',
+        inline: true,
+      },
+      {
+        name: 'Appeal channel',
+        value: gc.appealChannelId ? `<#${gc.appealChannelId}>` : 'uses mod-log',
+        inline: true,
+      },
+      {
+        name: 'Moderation roles',
+        value: modRoles.length ? modRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
+      },
+      {
+        name: 'Admin roles',
+        value: adminRoles.length ? adminRoles.map((r) => `<@&${r}>`).join(' ') : 'not restricted',
+      },
       { name: 'Setup completed', value: gc.setupCompleted ? 'yes' : 'no — run /setup' },
     );
 }

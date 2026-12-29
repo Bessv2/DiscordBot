@@ -6,8 +6,12 @@ export const unmuteCommand: Command = {
   data: new SlashCommandBuilder()
     .setName('unmute')
     .setDescription('Remove a mute from a member.')
-    .addUserOption((o) => o.setName('user').setDescription('The member to unmute').setRequired(true))
-    .addStringOption((o) => o.setName('reason').setDescription('Why are you unmuting them?').setRequired(false))
+    .addUserOption((o) =>
+      o.setName('user').setDescription('The member to unmute').setRequired(true),
+    )
+    .addStringOption((o) =>
+      o.setName('reason').setDescription('Why are you unmuting them?').setRequired(false),
+    )
     .setDMPermission(false),
   scope: 'moderation',
   nativePermission: PermissionFlagsBits.ModerateMembers,

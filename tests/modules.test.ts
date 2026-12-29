@@ -13,7 +13,6 @@ const baseConfig = {
   antiRaidEnabled: false,
   welcomeEnabled: false,
   xpEnabled: true,
-  economyEnabled: false,
 };
 
 describe('parseDisabledModules', () => {
@@ -30,13 +29,13 @@ describe('parseDisabledModules', () => {
 
 describe('blockingModule', () => {
   it('blocks every command of a switched-off module', () => {
-    expect(blockingModule('jam', '["music"]')?.id).toBe('music');
     expect(blockingModule('music', '["music"]')?.id).toBe('music');
-    expect(blockingModule('8ball', '["fun"]')?.id).toBe('fun');
+    expect(blockingModule('suggest', '["suggestions"]')?.id).toBe('suggestions');
+    expect(blockingModule('suggestion', '["suggestions"]')?.id).toBe('suggestions');
   });
 
   it('leaves commands of other modules alone', () => {
-    expect(blockingModule('trivia', '["music"]')).toBeNull();
+    expect(blockingModule('ticket', '["music"]')).toBeNull();
   });
 
   it('never blocks core moderation or setup commands', () => {
@@ -49,12 +48,12 @@ describe('blockingModule', () => {
 describe('isModuleOn', () => {
   it("reads a 'flag' module from its own column", () => {
     expect(isModuleOn(baseConfig, 'xp')).toBe(true);
-    expect(isModuleOn(baseConfig, 'economy')).toBe(false);
+    expect(isModuleOn(baseConfig, 'welcome')).toBe(false);
   });
 
   it("treats a 'list' module as on unless it is listed", () => {
-    expect(isModuleOn(baseConfig, 'trivia')).toBe(true);
-    expect(isModuleOn({ ...baseConfig, disabledModules: '["trivia"]' }, 'trivia')).toBe(false);
+    expect(isModuleOn(baseConfig, 'tickets')).toBe(true);
+    expect(isModuleOn({ ...baseConfig, disabledModules: '["tickets"]' }, 'tickets')).toBe(false);
   });
 });
 

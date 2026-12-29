@@ -42,7 +42,6 @@ function handleLoginError(err: Error): void {
     const wanted = [
       config.ENABLE_MESSAGE_CONTENT && '"Message Content Intent" (ENABLE_MESSAGE_CONTENT)',
       config.ENABLE_GUILD_MEMBERS && '"Server Members Intent" (ENABLE_GUILD_MEMBERS)',
-      config.ENABLE_PRESENCE && '"Presence Intent" (ENABLE_PRESENCE)',
     ].filter(Boolean);
     logger.error(
       `Discord rejected the connection: ${message}`,

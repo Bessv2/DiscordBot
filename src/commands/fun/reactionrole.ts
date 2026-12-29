@@ -1,4 +1,9 @@
-import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import {
+  ChannelType,
+  ChatInputCommandInteraction,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
 import { Command } from '../types';
 import { prisma, getOrCreateGuildConfig } from '../../lib/db';
 import { checkRoleAssignable } from '../../lib/moderationGuard';
@@ -19,19 +24,31 @@ export const reactionroleCommand: Command = {
       sc
         .setName('create')
         .setDescription('Attach a role to an emoji on an existing message')
-        .addStringOption((o) => o.setName('message_id').setDescription('ID of the message to react to').setRequired(true))
-        .addChannelOption((o) =>
-          o.setName('channel').setDescription('Channel that message is in').addChannelTypes(ChannelType.GuildText).setRequired(true),
+        .addStringOption((o) =>
+          o.setName('message_id').setDescription('ID of the message to react to').setRequired(true),
         )
-        .addStringOption((o) => o.setName('emoji').setDescription('Emoji to react with').setRequired(true))
+        .addChannelOption((o) =>
+          o
+            .setName('channel')
+            .setDescription('Channel that message is in')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(true),
+        )
+        .addStringOption((o) =>
+          o.setName('emoji').setDescription('Emoji to react with').setRequired(true),
+        )
         .addRoleOption((o) => o.setName('role').setDescription('Role to grant').setRequired(true)),
     )
     .addSubcommand((sc) =>
       sc
         .setName('remove')
         .setDescription('Remove a reaction-role mapping')
-        .addStringOption((o) => o.setName('message_id').setDescription('ID of the message').setRequired(true))
-        .addStringOption((o) => o.setName('emoji').setDescription('Emoji to remove').setRequired(true)),
+        .addStringOption((o) =>
+          o.setName('message_id').setDescription('ID of the message').setRequired(true),
+        )
+        .addStringOption((o) =>
+          o.setName('emoji').setDescription('Emoji to remove').setRequired(true),
+        ),
     )
     .addSubcommand((sc) => sc.setName('list').setDescription('List all reaction-role mappings'))
     .setDMPermission(false),
@@ -73,7 +90,10 @@ export const reactionroleCommand: Command = {
       }
       const message = await fetchedChannel.messages.fetch(messageId).catch(() => null);
       if (!message) {
-        await interaction.reply({ content: "Could not find that message — check the ID and channel.", ephemeral: true });
+        await interaction.reply({
+          content: 'Could not find that message — check the ID and channel.',
+          ephemeral: true,
+        });
         return;
       }
 
@@ -82,7 +102,10 @@ export const reactionroleCommand: Command = {
         .then(() => true)
         .catch(() => false);
       if (!reacted) {
-        await interaction.reply({ content: "Could not react with that emoji — check it's valid and I can use it.", ephemeral: true });
+        await interaction.reply({
+          content: "Could not react with that emoji — check it's valid and I can use it.",
+          ephemeral: true,
+        });
         return;
       }
 
@@ -93,7 +116,10 @@ export const reactionroleCommand: Command = {
         update: { roleId: role.id },
       });
 
-      await interaction.reply({ content: `Reacting ${emojiInput} on that message now grants <@&${role.id}>.`, ephemeral: true });
+      await interaction.reply({
+        content: `Reacting ${emojiInput} on that message now grants <@&${role.id}>.`,
+        ephemeral: true,
+      });
       return;
     }
 

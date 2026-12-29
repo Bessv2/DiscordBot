@@ -6,7 +6,6 @@ import { guildMemberAdd } from '../events/guildMemberAdd';
 import { guildMemberRemove } from '../events/guildMemberRemove';
 import { messageReactionAdd } from '../events/messageReactionAdd';
 import { messageReactionRemove } from '../events/messageReactionRemove';
-import { presenceUpdate } from '../events/presenceUpdate';
 import { logger } from '../lib/logger';
 import { channelCreate } from '../events/channelCreate';
 import { voiceStateUpdate } from '../events/voiceStateUpdate';
@@ -36,7 +35,6 @@ export function loadEvents(client: Client): void {
   client.on('guildMemberRemove', safe('guildMemberRemove', guildMemberRemove));
   client.on('messageReactionAdd', safe('messageReactionAdd', messageReactionAdd));
   client.on('messageReactionRemove', safe('messageReactionRemove', messageReactionRemove));
-  client.on('presenceUpdate', safe('presenceUpdate', presenceUpdate));
   client.on('channelCreate', safe('channelCreate', channelCreate));
   client.on('voiceStateUpdate', safe('voiceStateUpdate', voiceStateUpdate));
   // Server logs. Member events need ENABLE_GUILD_MEMBERS; message text needs

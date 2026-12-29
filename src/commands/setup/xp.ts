@@ -11,20 +11,57 @@ export const xpCommand: Command = {
       sc
         .setName('set')
         .setDescription('Turn leveling on/off and tune XP rate')
-        .addBooleanOption((o) => o.setName('enabled').setDescription('Enable leveling?').setRequired(true))
-        .addIntegerOption((o) => o.setName('min_per_message').setDescription('Minimum XP per message').setMinValue(0).setMaxValue(1000).setRequired(false))
-        .addIntegerOption((o) => o.setName('max_per_message').setDescription('Maximum XP per message').setMinValue(0).setMaxValue(1000).setRequired(false))
-        .addIntegerOption((o) => o.setName('cooldown_seconds').setDescription('Seconds between XP-earning messages').setMinValue(0).setRequired(false)),
+        .addBooleanOption((o) =>
+          o.setName('enabled').setDescription('Enable leveling?').setRequired(true),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('min_per_message')
+            .setDescription('Minimum XP per message')
+            .setMinValue(0)
+            .setMaxValue(1000)
+            .setRequired(false),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('max_per_message')
+            .setDescription('Maximum XP per message')
+            .setMinValue(0)
+            .setMaxValue(1000)
+            .setRequired(false),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('cooldown_seconds')
+            .setDescription('Seconds between XP-earning messages')
+            .setMinValue(0)
+            .setRequired(false),
+        ),
     )
     .addSubcommand((sc) =>
       sc
         .setName('role-reward')
         .setDescription('Grant a role automatically at a given level')
         .addStringOption((o) =>
-          o.setName('action').setDescription('add or remove').setRequired(true).addChoices({ name: 'add', value: 'add' }, { name: 'remove', value: 'remove' }),
+          o
+            .setName('action')
+            .setDescription('add or remove')
+            .setRequired(true)
+            .addChoices({ name: 'add', value: 'add' }, { name: 'remove', value: 'remove' }),
         )
-        .addIntegerOption((o) => o.setName('level').setDescription('Level this reward triggers at').setMinValue(1).setRequired(true))
-        .addRoleOption((o) => o.setName('role').setDescription('Role to grant (required for action=add)').setRequired(false)),
+        .addIntegerOption((o) =>
+          o
+            .setName('level')
+            .setDescription('Level this reward triggers at')
+            .setMinValue(1)
+            .setRequired(true),
+        )
+        .addRoleOption((o) =>
+          o
+            .setName('role')
+            .setDescription('Role to grant (required for action=add)')
+            .setRequired(false),
+        ),
     )
     .setDMPermission(false),
   scope: 'admin',
@@ -50,7 +87,10 @@ export const xpCommand: Command = {
           ...(cooldown !== null ? { xpCooldownSec: cooldown } : {}),
         },
       });
-      await interaction.reply({ content: `Leveling is now ${enabled ? 'on' : 'off'}.`, ephemeral: true });
+      await interaction.reply({
+        content: `Leveling is now ${enabled ? 'on' : 'off'}.`,
+        ephemeral: true,
+      });
       return;
     }
 
@@ -74,12 +114,18 @@ export const xpCommand: Command = {
           create: { guildId, level, roleId: role.id },
           update: { roleId: role.id },
         });
-        await interaction.reply({ content: `Level ${level} now grants <@&${role.id}>.`, ephemeral: true });
+        await interaction.reply({
+          content: `Level ${level} now grants <@&${role.id}>.`,
+          ephemeral: true,
+        });
         return;
       }
 
       await prisma.levelRoleReward.deleteMany({ where: { guildId, level } });
-      await interaction.reply({ content: `Removed the role reward for level ${level}.`, ephemeral: true });
+      await interaction.reply({
+        content: `Removed the role reward for level ${level}.`,
+        ephemeral: true,
+      });
     }
   },
 };

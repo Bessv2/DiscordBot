@@ -1,4 +1,9 @@
-import { ChannelType, ChatInputCommandInteraction, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import {
+  ChannelType,
+  ChatInputCommandInteraction,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
 import { Command } from '../types';
 import { prisma, getOrCreateGuildConfig } from '../../lib/db';
 
@@ -11,10 +16,24 @@ export const starboardCommand: Command = {
         .setName('config')
         .setDescription('Configure the starboard')
         .addChannelOption((o) =>
-          o.setName('channel').setDescription('Where starred messages get posted').addChannelTypes(ChannelType.GuildText).setRequired(false),
+          o
+            .setName('channel')
+            .setDescription('Where starred messages get posted')
+            .addChannelTypes(ChannelType.GuildText)
+            .setRequired(false),
         )
-        .addStringOption((o) => o.setName('emoji').setDescription('Emoji that triggers starring (default ⭐)').setRequired(false))
-        .addIntegerOption((o) => o.setName('threshold').setDescription('Reactions needed to post (default 5)').setRequired(false)),
+        .addStringOption((o) =>
+          o
+            .setName('emoji')
+            .setDescription('Emoji that triggers starring (default ⭐)')
+            .setRequired(false),
+        )
+        .addIntegerOption((o) =>
+          o
+            .setName('threshold')
+            .setDescription('Reactions needed to post (default 5)')
+            .setRequired(false),
+        ),
     )
     .addSubcommand((sc) => sc.setName('disable').setDescription('Turn off the starboard'))
     .setDMPermission(false),
@@ -26,7 +45,10 @@ export const starboardCommand: Command = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'disable') {
-      await prisma.guildConfig.update({ where: { id: guildId }, data: { starboardChannelId: null } });
+      await prisma.guildConfig.update({
+        where: { id: guildId },
+        data: { starboardChannelId: null },
+      });
       await interaction.reply({ content: 'Starboard disabled.', ephemeral: true });
       return;
     }
