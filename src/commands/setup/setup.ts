@@ -13,7 +13,9 @@ import {
 import { Command } from '../types';
 import { getOrCreateGuildConfig, prisma } from '../../lib/db';
 import { logger } from '../../lib/logger';
-import { STATE_ICON, featureMapFields, featureStatuses } from '../../setup/status';
+import { STATE_ICON, featureStatuses, homeSummary } from '../../setup/status';
+import { PRESETS, isPresetId, presetSwitches } from '../../setup/presets';
+import { setModuleOn } from '../../lib/modules';
 import { hostFacts } from '../../setup/hostFacts';
 import {
   PanelCtx,
@@ -27,14 +29,14 @@ import {
 // The in-Discord setup wizard (principle #8): everything past getting the
 // bot running happens here, point-and-click. It opens on a feature map —
 // every feature, whether it's on, and what it still needs — and each
-// feature has its own screen. "Quick start" walks the three essentials in
-// order. Every screen can be skipped, and so can the whole wizard.
+// feature has its own screen. "Quick start" walks the four essentials in
+// order, and "Starting point" switches on a ready-made set of features. Every screen can be skipped, and so can the whole wizard.
 //
 // State lives in the collector closure; nothing is "in progress" once the
 // message stops being used, so there's no cross-restart state to clean up.
 
 const WIZARD_TIMEOUT_MS = 15 * 60_000; // Discord's limit for editing the original reply
-const QUICK_START: PanelId[] = ['modlog', 'automod', 'permissions'];
+const QUICK_START: PanelId[] = ['modlog', 'automod', 'permissions', 'welcome'];
 
 type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
 /** A button/menu click, or a form submitted from the setup message: both can redraw it. */
@@ -93,13 +95,29 @@ export const setupCommand: Command = {
         });
         return;
       }
-      const [, scope, action = ''] = i.customId.split(':');
+      const [, scope, action = '', arg = ''] = i.customId.split(':');
 
       try {
         if (scope === 'nav') {
           if (action === 'open' && i.isStringSelectMenu() && isPanelId(i.values[0]!))
             return await showPanel(i, i.values[0] as PanelId);
           if (action === 'map') return await showMap(i);
+          if (action === 'presets') {
+            currentPanel = null;
+            quickStep = null;
+            return await i.update(renderPresets());
+          }
+          if (action === 'preset' && isPresetId(arg)) {
+            for (const [id, on] of presetSwitches(arg)) await setModuleOn(ctx.guild.id, id, on);
+            const p = PRESETS.find((x) => x.id === arg)!;
+            logger.info(
+              `/setup: ${interaction.user.tag} applied the "${p.label}" preset in guild ${ctx.guild.id}`,
+            );
+            return await showMap(
+              i,
+              `${p.emoji} **${p.label}** applied. Features that need a channel show ◽ until you pick one: open them from the menus below.`,
+            );
+          }
           if (action === 'quick') {
             quickStep = 0;
             return await showPanel(i, QUICK_START[0]!);
@@ -169,33 +187,34 @@ export const setupCommand: Command = {
 };
 
 const WELCOME =
-  "👋 **Welcome!** Here's everything this bot can do. **Quick start** walks you through the three essentials, or pick any feature from the menu. " +
-  'Skip anything you like: every feature works with sensible defaults, and you can come back with `/setup` any time.';
+  '👋 **Welcome!** Two ways to start: **Quick start** walks you through the essentials one screen at a time, or **Starting point** switches on a ready-made set of features in one click. ' +
+  'You can skip anything and come back with `/setup` any time.';
 
 async function renderMap(ctx: PanelCtx, notice?: string): Promise<Rendered> {
   const statuses = featureStatuses(ctx.gc, await hostFacts(ctx.guild.id));
+  const home = homeSummary(statuses);
   const embed = new EmbedBuilder()
-    .setTitle('🧭 Server setup — feature map')
+    .setTitle('🧭 Server setup')
     .setColor(0x5865f2)
     .setDescription(
-      `${notice ? `${notice}\n\n` : ''}${STATE_ICON.on} working · ${STATE_ICON.idle} not set up yet · ${STATE_ICON.off} off · ${STATE_ICON.needs} needs something\n` +
-        'Pick a feature from a menu below to turn it on or off and choose its channels and roles.',
-    )
-    .addFields(featureMapFields(statuses))
-    .setFooter({ text: 'Changes save as soon as you make them. Nothing here is required.' });
+      `${notice ? `${notice}\n\n` : ''}**Start here**\n${home.essentials}`.slice(0, 4096),
+    );
+  if (home.attention) embed.addFields({ name: '⚠️ Needs attention', value: home.attention });
+  embed.addFields(home.groups).setFooter({
+    text: `${home.onCount} of ${statuses.length} features on · ✅ working · ◽ pick a channel · ⬜ off · ⚠️ needs something · Changes save instantly.`,
+  });
 
-  // One menu per group: a Discord menu holds at most 25 options, and there
-  // are more features than that in total.
+  // One menu per group: a Discord menu holds at most 25 options.
   const STATE_WORD = {
     on: 'Working',
-    idle: 'Not set up yet',
+    idle: 'On, pick a channel to start it',
     off: 'Off',
     needs: 'Needs attention',
   } as const;
   const menus = (['Moderation', 'Community', 'Music & media'] as const).map((group, n) =>
     new StringSelectMenuBuilder()
       .setCustomId(`setup:nav:open:${n}`)
-      .setPlaceholder(`${['🛡️', '🏘️', '🎵'][n]} Set up: ${group}…`)
+      .setPlaceholder(`${['🛡️', '🏘️', '🎵'][n]} ${group}: open a feature…`)
       .addOptions(
         statuses
           .filter((s) => s.group === group)
@@ -211,9 +230,14 @@ async function renderMap(ctx: PanelCtx, notice?: string): Promise<Rendered> {
   const buttons = new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('setup:nav:quick')
-      .setLabel('Quick start (3 essentials)')
+      .setLabel('Quick start')
       .setStyle(ButtonStyle.Primary)
       .setEmoji('🚀'),
+    new ButtonBuilder()
+      .setCustomId('setup:nav:presets')
+      .setLabel('Starting point')
+      .setStyle(ButtonStyle.Secondary)
+      .setEmoji('🎛️'),
     new ButtonBuilder()
       .setCustomId('setup:nav:done')
       .setLabel(ctx.gc.setupCompleted ? 'Done' : 'Skip for now / Done')
@@ -222,10 +246,41 @@ async function renderMap(ctx: PanelCtx, notice?: string): Promise<Rendered> {
   return {
     embeds: [embed],
     components: [
+      buttons,
       ...menus.map((m) =>
         new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(m),
       ),
-      buttons,
+    ],
+  };
+}
+
+function renderPresets(): Rendered {
+  const embed = new EmbedBuilder()
+    .setTitle('🎛️ Pick a starting point')
+    .setColor(0x5865f2)
+    .setDescription(
+      'This switches a ready-made set of features on or off in one go. Nothing is deleted: channels, roles and settings you already picked stay, so you can switch any feature back on later.\n\n' +
+        PRESETS.map((p) => `${p.emoji} **${p.label}**: ${p.description}`).join('\n\n'),
+    )
+    .setFooter({ text: 'AI triage, plugins and ban sharing are never changed by these.' });
+  return {
+    embeds: [embed],
+    components: [
+      new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+        ...PRESETS.map((p) =>
+          new ButtonBuilder()
+            .setCustomId(`setup:nav:preset:${p.id}`)
+            .setLabel(p.label)
+            .setEmoji(p.emoji)
+            .setStyle(p.id === 'community' ? ButtonStyle.Primary : ButtonStyle.Secondary),
+        ),
+      ),
+      new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId('setup:nav:map')
+          .setLabel('◀ Back')
+          .setStyle(ButtonStyle.Secondary),
+      ),
     ],
   };
 }

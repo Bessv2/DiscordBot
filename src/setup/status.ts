@@ -207,34 +207,6 @@ export const STATE_ICON: Record<FeatureState, string> = {
   needs: '⚠️',
 };
 
-/** Lines for the feature map, grouped. Kept under Discord's 1024-char field limit per group. */
-export function featureMapFields(statuses: FeatureStatus[]): { name: string; value: string }[] {
-  const groups: ModuleGroup[] = ['Moderation', 'Community', 'Music & media'];
-  const groupEmoji: Record<ModuleGroup, string> = {
-    Moderation: '🛡️',
-    Community: '🏘️',
-    'Music & media': '🎵',
-  };
-  // A group longer than one field (1024 characters) continues in the next
-  // field instead of being cut off.
-  return groups.flatMap((g) => {
-    const lines = statuses
-      .filter((s) => s.group === g)
-      .map((s) => `${STATE_ICON[s.state]} ${s.emoji} **${s.name}** — ${s.detail}`.slice(0, 1024));
-    const fields: { name: string; value: string }[] = [];
-    let value = '';
-    for (const line of lines) {
-      if (value && value.length + 1 + line.length > 1024) {
-        fields.push({ name: fields.length ? '\u200b' : `${groupEmoji[g]} ${g}`, value });
-        value = '';
-      }
-      value = value ? `${value}\n${line}` : line;
-    }
-    if (value) fields.push({ name: fields.length ? '\u200b' : `${groupEmoji[g]} ${g}`, value });
-    return fields;
-  });
-}
-
 /** Parses a number typed into a setup form; null when it's not a whole number in range. */
 export function parseIntInRange(value: string, min: number, max: number): number | null {
   const text = value.trim();
@@ -248,4 +220,50 @@ export function parseYesNo(value: string): boolean | null {
   if (['yes', 'y', 'true', 'on'].includes(v)) return true;
   if (['no', 'n', 'false', 'off'].includes(v)) return false;
   return null;
+}
+
+/** The essentials shown first on /setup's home screen, in this order. */
+export const ESSENTIALS: FeatureStatus['id'][] = ['modlog', 'automod', 'permissions', 'welcome'];
+
+/**
+ * The /setup home screen, kept short: the essentials with their details,
+ * anything that needs attention, then everything else as one compact line
+ * per group (icon and name only).
+ */
+export function homeSummary(statuses: FeatureStatus[]): {
+  essentials: string;
+  attention: string | null;
+  groups: { name: string; value: string }[];
+  onCount: number;
+} {
+  const byId = new Map(statuses.map((s) => [s.id, s]));
+  const line = (s: FeatureStatus) =>
+    `${STATE_ICON[s.state]} ${s.emoji} **${s.name}** — ${s.detail}`;
+  const essentials = ESSENTIALS.map((id) => byId.get(id))
+    .filter((s): s is FeatureStatus => Boolean(s))
+    .map(line)
+    .join('\n');
+  const rest = statuses.filter((s) => !ESSENTIALS.includes(s.id));
+  const needs = rest.filter((s) => s.state === 'needs');
+  const groups: ModuleGroup[] = ['Moderation', 'Community', 'Music & media'];
+  const groupEmoji: Record<ModuleGroup, string> = {
+    Moderation: '🛡️',
+    Community: '🏘️',
+    'Music & media': '🎵',
+  };
+  return {
+    essentials,
+    attention: needs.length ? needs.map(line).join('\n').slice(0, 1024) : null,
+    groups: groups
+      .map((g) => ({
+        name: `${groupEmoji[g]} ${g}`,
+        value: rest
+          .filter((s) => s.group === g)
+          .map((s) => `${STATE_ICON[s.state]} ${s.name}`)
+          .join(' · ')
+          .slice(0, 1024),
+      }))
+      .filter((f) => f.value),
+    onCount: statuses.filter((s) => s.state === 'on' || s.state === 'needs').length,
+  };
 }
